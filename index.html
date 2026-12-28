@@ -82,12 +82,13 @@
             <option value="FW">FW (공격)</option>
             <option value="MF" selected>MF (미드필더)</option>
             <option value="DF">DF (수비)</option>
+            <option value="OB">OB (참관)</option>
           </select>
           <button type="submit" class="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-lg text-sm whitespace-nowrap shadow-sm">
             등록
           </button>
         </form>
-        <p class="text-[11px] text-slate-500 mt-1.5">* 등록 시 오늘 출석 기록이 연간 누적 데이터에 자동 저장됩니다. 출전 완료된 경기 이후 등록 선수는 이전 경기가 X로 표시됩니다.</p>
+        <p class="text-[11px] text-slate-500 mt-1.5">* 등록 시 연간 누적 출석에 자동 저장됩니다. OB(참관)는 명단에는 포함되나 출전하지 않으며 모든 경기가 X로 표시됩니다.</p>
       </div>
 
       <!-- 최종 경기 종료 시 경기 결과 팝업 배너 -->
@@ -138,7 +139,7 @@
           <h3 class="font-bold text-sm text-rose-600 mb-1.5 flex items-center gap-1">
             <span>⏹️</span> 선수 경기 종료 처리
           </h3>
-          <p class="text-xs text-slate-500 mb-2">경기 종료 처리된 선수는 아직 완료되지 않은 이후 모든 경기 명단에서 자동 제외되며, 이후 완료되는 경기에 X로 표시됩니다.</p>
+          <p class="text-xs text-slate-500 mb-2">경기 종료 처리된 선수는 이후 모든 경기 명단에서 자동 제외되며, 남은 경기에 X로 표시됩니다.</p>
           <div class="flex gap-2">
             <select id="exitPlayerSelect" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
               <option value="">-- 경기 종료할 선수 선택 --</option>
@@ -199,7 +200,7 @@
     </div>
   </div>
 
-  <!-- ==================== 경기 결과 캡처 전용 팝업 모달 (iPhone 17 Safari 최적화) ==================== -->
+  <!-- ==================== 경기 결과 캡처 전용 팝업 모달 (포지션·등록시각 제외, 밑줄 없음) ==================== -->
   <div id="resultModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-2">
     <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-3.5 py-2.5 bg-slate-900 text-white flex justify-between items-center">
@@ -210,17 +211,16 @@
         <button type="button" onclick="closeResultModal()" class="text-slate-300 hover:text-white text-xl leading-none px-1">&times;</button>
       </div>
       <div class="p-2 max-h-[82vh] overflow-y-auto bg-white">
-        <table class="w-full table-fixed text-center border-collapse text-[11px] leading-tight">
+        <table class="w-full table-fixed text-center border-collapse text-[12px] leading-tight">
           <thead>
             <tr class="bg-slate-100 text-slate-700 border-y border-slate-300">
-              <th class="w-[8%] py-2 font-bold">번호</th>
-              <th class="w-[30%] py-2 px-1 font-bold text-left">이름</th>
-              <th class="w-[10%] py-2 font-bold text-blue-700 bg-blue-50/70">출전</th>
-              <th class="w-[9.5%] py-2 font-bold">1G</th>
-              <th class="w-[9.5%] py-2 font-bold">2G</th>
-              <th class="w-[9.5%] py-2 font-bold">3G</th>
-              <th class="w-[9.5%] py-2 font-bold">4G</th>
-              <th class="w-[14%] py-2 font-bold">시각</th>
+              <th class="w-[10%] py-2 font-bold">번호</th>
+              <th class="w-[26%] py-2 px-1.5 font-bold text-left">이름</th>
+              <th class="w-[12%] py-2 font-bold text-blue-700 bg-blue-50/70">출전</th>
+              <th class="w-[13%] py-2 font-bold">1G</th>
+              <th class="w-[13%] py-2 font-bold">2G</th>
+              <th class="w-[13%] py-2 font-bold">3G</th>
+              <th class="w-[13%] py-2 font-bold">4G</th>
             </tr>
           </thead>
           <tbody id="resultTableBody" class="divide-y divide-slate-200 border-b border-slate-300"></tbody>
@@ -237,8 +237,8 @@
     const MATCH_COUNT = 4;
     const STORAGE_KEY_TODAY = 'hwasan_fc_today_v2';
     const STORAGE_KEY_ANNUAL = 'hwasan_fc_annual_v1';
-    const POS_RANK = { FW: 1, MF: 2, DF: 3, GK: 4 };
-    const POS_SHORT_LABEL = { FW: '공격', MF: '미드', DF: '수비', GK: '골키' };
+    const VALID_POSITIONS = ['FW', 'MF', 'DF', 'OB'];
+    const POS_RANK = { FW: 1, MF: 2, DF: 3, GK: 4, OB: 5 };
 
     const memoryStorage = {};
     function safeGetStorage(key) {
@@ -297,22 +297,22 @@
       if (pos === 'FW') return 'bg-rose-100 text-rose-700';
       if (pos === 'MF') return 'bg-sky-100 text-sky-700';
       if (pos === 'DF') return 'bg-slate-200 text-slate-700';
-      return 'bg-amber-100 text-amber-800';
+      if (pos === 'OB') return 'bg-amber-100 text-amber-800';
+      return 'bg-slate-200 text-slate-700';
     }
 
-    function getPositionShortLabel(pos) {
-      return POS_SHORT_LABEL[pos] || '미드';
-    }
-
-    function getPlayerNameWithPosHtml(player, { ended = false, underline = false, compact = false } = {}) {
-      const pos = player.position || 'MF';
-      const label = getPositionShortLabel(pos);
+    function getPlayerNameWithPosHtml(player, { ended = false, underline = false, colorClass = 'text-slate-800', compact = false } = {}) {
+      const pos = VALID_POSITIONS.includes(player.position) ? player.position : 'MF';
       const badgeClass = getPositionBadgeClass(pos);
-      const badgeSize = compact ? 'text-[9px] px-1 py-0.2 mr-1' : 'text-[10px] px-1.5 py-0.5 mr-1';
+      const badgeSize = compact ? 'text-[9px] px-1 py-0.5 mr-1' : 'text-[10px] px-1.5 py-0.5 mr-1';
       const nameClass = ended
         ? 'ended-name-wrap font-bold'
-        : `font-bold text-slate-800 ${underline ? 'underline decoration-slate-300 underline-offset-2' : ''}`;
-      return `<span class="inline-block font-bold rounded align-middle ${badgeClass} ${badgeSize}">${label}</span><span class="${nameClass}">${player.name}</span>`;
+        : `font-bold ${colorClass} ${underline ? 'underline decoration-slate-300 underline-offset-2' : ''}`;
+      return `<span class="inline-block font-bold rounded align-middle ${badgeClass} ${badgeSize}">${pos}</span><span class="${nameClass}">${player.name}</span>`;
+    }
+
+    function isEligiblePlayer(p) {
+      return !p.ended && p.position !== 'OB';
     }
 
     function isMatchReadyToPlay(idx) {
@@ -354,7 +354,7 @@
             players: (parsed.players || []).map((p, idx) => ({
               id: p.id,
               name: p.name,
-              position: ['FW', 'MF', 'DF'].includes(p.position) ? p.position : 'MF',
+              position: VALID_POSITIONS.includes(p.position) ? p.position : 'MF',
               regTime: p.regTime || '-',
               regMatchIndex: typeof p.regMatchIndex === 'number' ? p.regMatchIndex : 0,
               endedAfterMatchIndex: typeof p.endedAfterMatchIndex === 'number' ? p.endedAfterMatchIndex : null,
@@ -431,7 +431,7 @@
       const input = document.getElementById('playerNameInput');
       const posSelect = document.getElementById('playerPosInput');
       const name = input ? input.value.trim() : '';
-      const position = posSelect && ['FW', 'MF', 'DF'].includes(posSelect.value) ? posSelect.value : 'MF';
+      const position = posSelect && VALID_POSITIONS.includes(posSelect.value) ? posSelect.value : 'MF';
       if (!name) return;
 
       if (appState.players.length >= 30) {
@@ -501,7 +501,7 @@
       const player = appState.players.find(p => p.id === playerId);
       if (!player) return;
 
-      if (!confirm(`'${player.name}' 선수를 경기 종료 처리하시겠습니까?\n아직 완료되지 않은 이후 모든 경기 명단에서 제외되며 X로 표시됩니다.`)) return;
+      if (!confirm(`'${player.name}' 선수를 경기 종료 처리하시겠습니까?\n남은 모든 경기 명단에서 제외되며 X로 표시됩니다.`)) return;
 
       player.ended = true;
       player.endedAfterMatchIndex = getCompletedMatchCount();
@@ -559,7 +559,7 @@
     }
 
     function recalculateUpcomingMatches() {
-      const activePlayers = appState.players.filter(p => !p.ended);
+      const activePlayers = appState.players.filter(isEligiblePlayer);
 
       for (let i = 0; i < MATCH_COUNT; i++) {
         const match = appState.matches[i];
@@ -623,9 +623,9 @@
       const desc = document.getElementById('swapModalDesc');
       const listEl = document.getElementById('swapCandidateList');
 
-      const candidatePool = match.completed
-        ? appState.players
-        : appState.players.filter(p => !p.ended);
+      // OB(참관)는 출전 불가이므로 교체 후보에서도 제외
+      const candidatePool = (match.completed ? appState.players : appState.players.filter(p => !p.ended))
+        .filter(p => p.position !== 'OB');
 
       if (candidatePool.length === 0) {
         alert('선택 가능한 선수가 없습니다.');
@@ -641,7 +641,7 @@
         const currentPid = match.fieldIds[slotIdx];
         const currentP = appState.players.find(p => p.id === currentPid);
         title.textContent = `${match.matchNum}경기 출전 선수 변경`;
-        desc.textContent = `현재: ${currentP ? `${currentP.name}(${getPositionShortLabel(currentP.position)})` : '미배정'} → 교체할 선수를 선택하세요.`;
+        desc.textContent = `현재: ${currentP ? `${currentP.name}(${currentP.position})` : '미배정'} → 교체할 선수를 선택하세요.`;
       }
 
       listEl.innerHTML = '';
@@ -666,6 +666,7 @@
         const isCurrentGk = match.gkId === p.id;
         const isCurrentField = match.fieldIds.includes(p.id);
         const playCount = getCompletedFieldCount(p.id);
+        const colorClass = getPlayCountColorClass(playCount);
 
         let badge = '';
         if (isCurrentGk) badge = '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">GK</span>';
@@ -676,12 +677,12 @@
         btn.className = 'w-full flex items-center justify-between px-3 py-2.5 text-sm hover:bg-slate-50 active:bg-slate-100 text-left';
         btn.innerHTML = `
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-slate-800">${p.order}. ${getPlayerNameWithPosHtml(p)}</span>
+            <span class="font-bold text-slate-800">${p.order}. ${getPlayerNameWithPosHtml(p, { colorClass })}</span>
             <span class="text-xs text-slate-400">(${p.regTime})</span>
           </div>
           <div class="flex items-center gap-2">
             ${badge}
-            <span class="text-xs font-semibold ${getPlayCountColorClass(playCount)}">출전 ${playCount}회</span>
+            <span class="text-xs font-semibold ${colorClass}">출전 ${playCount}회</span>
           </div>
         `;
         btn.onclick = () => applySwap(p.id);
@@ -815,10 +816,16 @@
     }
 
     function getMatchCellHtml(player, match, matchIdx, compact = false) {
-      const sizeClass = compact ? 'text-[10px] px-1 py-0.5' : 'text-xs px-1.5 py-0.5';
+      const sizeClass = compact ? 'text-[10px] px-1.5 py-0.5' : 'text-xs px-1.5 py-0.5';
+
+      // OB(참관)는 모든 경기 미리 X 표시
+      if (player.position === 'OB') {
+        return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
+      }
+
       if (match.completed) {
         if (match.gkId === player.id) {
-          return `<span class="inline-block bg-amber-100 text-amber-800 font-bold ${compact ? 'text-[9px] px-1 py-0.5' : 'text-[11px] px-1.5 py-0.5'} rounded">GK</span>`;
+          return `<span class="inline-block bg-amber-100 text-amber-800 font-bold ${compact ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-1.5 py-0.5'} rounded">GK</span>`;
         }
         if (match.fieldIds.includes(player.id)) {
           return `<span class="inline-block bg-emerald-100 text-emerald-700 font-bold ${sizeClass} rounded">✔</span>`;
@@ -826,13 +833,13 @@
         if (matchIdx < (player.regMatchIndex || 0)) {
           return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
         }
-        if (player.ended && player.endedAfterMatchIndex !== null && matchIdx >= player.endedAfterMatchIndex) {
+        if (player.ended && (player.endedAfterMatchIndex === null || matchIdx >= player.endedAfterMatchIndex)) {
           return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
         }
-      } else if (match.closed) {
-        return `<span class="${compact ? 'text-[9px]' : 'text-[11px]'} text-slate-400">종료</span>`;
-      } else if (player.ended && player.endedAfterMatchIndex !== null && matchIdx >= player.endedAfterMatchIndex) {
+      } else if (player.ended && (player.endedAfterMatchIndex === null || matchIdx >= player.endedAfterMatchIndex)) {
         return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
+      } else if (match.closed) {
+        return `<span class="${compact ? 'text-[10px]' : 'text-[11px]'} text-slate-400">종료</span>`;
       }
       return '<span class="text-slate-300">-</span>';
     }
@@ -850,19 +857,18 @@
       appState.players.forEach(player => {
         const totalPlays = getCompletedFieldCount(player.id);
         const tr = document.createElement('tr');
-        tr.className = player.ended ? 'bg-slate-50 text-slate-400' : '';
 
         let matchCells = '';
         for (let i = 0; i < MATCH_COUNT; i++) {
           matchCells += `<td class="py-1.5 px-0.5">${getMatchCellHtml(player, appState.matches[i], i, true)}</td>`;
         }
 
+        // 팝업에서는 포지션, 등록시각 제외 & 경기 종료 선수도 밑줄·회색 없이 동일 표기
         tr.innerHTML = `
-          <td class="py-1.5 font-medium">${player.order}</td>
-          <td class="py-1.5 px-1 text-left truncate">${getPlayerNameWithPosHtml(player, { ended: player.ended, compact: true })}</td>
+          <td class="py-1.5 font-medium text-slate-800">${player.order}</td>
+          <td class="py-1.5 px-1.5 text-left font-bold text-slate-800 truncate">${player.name}</td>
           <td class="py-1.5 font-extrabold text-blue-700 bg-blue-50/40">${totalPlays}</td>
           ${matchCells}
-          <td class="py-1.5 text-[10px] text-slate-500">${player.regTime}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -918,8 +924,11 @@
 
     function renderTab1() {
       const countBadge = document.getElementById('playerCountBadge');
-      const activeCount = appState.players.filter(p => !p.ended).length;
-      countBadge.textContent = `활동 ${activeCount}명 / 총 ${appState.players.length}명 (최대 30)`;
+      const activeCount = appState.players.filter(isEligiblePlayer).length;
+      const obCount = appState.players.filter(p => p.position === 'OB').length;
+      countBadge.textContent = obCount > 0
+        ? `출전 ${activeCount} / 참관 ${obCount} / 총 ${appState.players.length}명`
+        : `활동 ${activeCount}명 / 총 ${appState.players.length}명 (최대 30)`;
 
       const finishedBanner = document.getElementById('allFinishedBanner');
       if (isAllMatchesFinished() && appState.players.length > 0) {
@@ -968,10 +977,10 @@
 
       const select = document.getElementById('exitPlayerSelect');
       select.innerHTML = '<option value="">-- 경기 종료할 선수 선택 --</option>';
-      appState.players.filter(p => !p.ended).forEach(p => {
+      appState.players.filter(isEligiblePlayer).forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${p.order}. [${getPositionShortLabel(p.position)}] ${p.name} (${p.regTime})`;
+        opt.textContent = `${p.order}. [${p.position}] ${p.name} (${p.regTime})`;
         select.appendChild(opt);
       });
     }
@@ -1008,7 +1017,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">${s + 1}</span>
                 ${p
-                  ? `<span class="text-sm ${colorClass}">${getPlayerNameWithPosHtml(p)}</span>
+                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(p, { colorClass })}</span>
                      <span class="text-[11px] text-slate-400">(${p.regTime} · 누적 ${playCnt}회)</span>`
                   : `<span class="text-xs text-slate-400 italic">${match.closed ? '경기 종료' : '미배정 (인원 부족)'}</span>`
                 }
@@ -1061,7 +1070,7 @@
               <div class="flex items-center gap-2">
                 <span class="bg-amber-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded">GK</span>
                 ${gkPlayer
-                  ? `<span class="text-sm text-slate-900">${getPlayerNameWithPosHtml(gkPlayer)}</span>
+                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(gkPlayer, { colorClass: getPlayCountColorClass(getCompletedFieldCount(gkPlayer.id)) })}</span>
                      <span class="text-[11px] text-amber-700">(출전수 미포함)</span>`
                   : `<span class="text-xs text-slate-500">${match.closed ? '경기 종료' : '골키퍼를 선택해주세요'}</span>`
                 }
