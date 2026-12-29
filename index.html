@@ -79,11 +79,12 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" onclick="changePassword()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2.5 py-2 rounded-lg whitespace-nowrap">
-          🔒 비번변경
-        </button>
         <button type="button" onclick="exportAnnualExcel()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow flex items-center gap-1 whitespace-nowrap">
           <span>📊</span> 출석 통계
+        </button>
+        <button type="button" onclick="changePassword()" aria-label="비밀번호 변경" title="비밀번호 변경"
+          class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-sm px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+          🔒
         </button>
       </div>
     </div>
@@ -99,7 +100,7 @@
     </nav>
   </header>
 
-  <main class="max-w-3xl mx-auto p-3 sm:p-4">
+  <main id="swipeArea" class="max-w-3xl mx-auto p-3 sm:p-4">
 
     <!-- ==================== TAB 1: 선수 등록 및 현황 ==================== -->
     <section id="tab1" class="space-y-4">
@@ -248,38 +249,35 @@
 
   <!-- ==================== 예상 배치 반코트 팝업 모달 ==================== -->
   <div id="tacticsModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[94vh]">
+    <div class="bg-white rounded-xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
       <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center">
-        <div>
-          <h3 id="tacticsModalTitle" class="font-bold text-sm">예상 배치</h3>
-          <p class="text-[11px] text-slate-300">돌을 드래그해서 위치를 조정하세요 (위: FW → MF → DF → GK)</p>
-        </div>
+        <h3 id="tacticsModalTitle" class="font-bold text-sm">예상 배치</h3>
         <button type="button" onclick="closeTacticsModal()" class="text-slate-300 hover:text-white text-2xl leading-none px-1">&times;</button>
       </div>
 
       <div class="p-3 bg-slate-100 flex-1 overflow-auto flex flex-col items-center justify-center">
-        <div id="halfPitchBoard" class="relative w-full max-w-[380px] aspect-[4/3.1] rounded-lg overflow-hidden border-2 border-emerald-200 shadow-inner bg-emerald-700">
-          <!-- 축구 경기장 반코트 SVG -->
-          <svg viewBox="0 0 400 310" class="w-full h-full block pointer-events-none" preserveAspectRatio="none">
-            <rect x="0" y="0" width="400" height="310" fill="#15803d" />
-            <rect x="0" y="0" width="400" height="38.75" fill="#166534" opacity="0.45" />
-            <rect x="0" y="77.5" width="400" height="38.75" fill="#166534" opacity="0.45" />
-            <rect x="0" y="155" width="400" height="38.75" fill="#166534" opacity="0.45" />
-            <rect x="0" y="232.5" width="400" height="38.75" fill="#166534" opacity="0.45" />
+        <div id="halfPitchBoard" class="relative w-full max-w-[380px] aspect-[3/3.5] rounded-lg overflow-hidden border-2 border-emerald-200 shadow-inner bg-emerald-700">
+          <!-- 축구 경기장 반코트 SVG (세로로 더 길게 조정) -->
+          <svg viewBox="0 0 360 420" class="w-full h-full block pointer-events-none" preserveAspectRatio="none">
+            <rect x="0" y="0" width="360" height="420" fill="#15803d" />
+            <rect x="0" y="0" width="360" height="52.5" fill="#166534" opacity="0.45" />
+            <rect x="0" y="105" width="360" height="52.5" fill="#166534" opacity="0.45" />
+            <rect x="0" y="210" width="360" height="52.5" fill="#166534" opacity="0.45" />
+            <rect x="0" y="315" width="360" height="52.5" fill="#166534" opacity="0.45" />
             <!-- 외곽선 & 하프라인 -->
-            <rect x="14" y="14" width="372" height="282" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <line x1="14" y1="14" x2="386" y2="14" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <rect x="14" y="14" width="332" height="392" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <line x1="14" y1="14" x2="346" y2="14" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <!-- 센터 서클 반쪽 -->
-            <path d="M 142 14 A 58 46 0 0 0 258 14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <path d="M 122 14 A 58 58 0 0 0 238 14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <!-- 페널티 에어리어 -->
-            <rect x="86" y="182" width="228" height="114" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <rect x="70" y="274" width="220" height="132" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <!-- 골 에어리어 -->
-            <rect x="144" y="244" width="112" height="52" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <rect x="128" y="346" width="104" height="60" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <!-- 페널티 스팟 & 아크 -->
-            <circle cx="200" cy="222" r="3.5" fill="rgba(255,255,255,0.85)" />
-            <path d="M 152 182 A 64 36 0 0 1 248 182" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <circle cx="180" cy="318" r="3.5" fill="rgba(255,255,255,0.85)" />
+            <path d="M 134 274 A 58 42 0 0 1 226 274" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <!-- 골대 -->
-            <rect x="166" y="296" width="68" height="10" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="2.5" />
+            <rect x="148" y="406" width="64" height="10" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="2.5" />
           </svg>
           <div id="tacticsTokensLayer" class="absolute inset-0"></div>
         </div>
@@ -296,37 +294,34 @@
     </div>
   </div>
 
-  <!-- ==================== 경기 결과 전체화면 팝업 (모서리 네모, 이름 가운데 정렬) ==================== -->
+  <!-- ==================== 경기 결과 전체화면 팝업 (모서리 네모, 이름 가운데 정렬, 글자 확대) ==================== -->
   <div id="resultModal" class="fixed inset-0 bg-white z-50 hidden flex flex-col w-screen h-screen rounded-none">
     <div class="px-3 py-2.5 bg-slate-900 text-white flex justify-between items-center shrink-0">
       <div>
-        <h3 class="font-bold text-sm leading-tight">화산FC 경기 결과</h3>
-        <p id="resultModalDate" class="text-[11px] text-slate-300"></p>
+        <h3 class="font-bold text-base leading-tight">화산FC 경기 결과</h3>
+        <p id="resultModalDate" class="text-xs text-slate-300"></p>
       </div>
       <button type="button" onclick="closeResultModal()" class="text-slate-200 hover:text-white text-2xl leading-none px-2">&times;</button>
     </div>
 
     <div class="flex-1 overflow-auto bg-white">
-      <table class="w-full h-full table-fixed text-center border-collapse text-xs sm:text-sm">
+      <table class="w-full h-full table-fixed text-center border-collapse text-sm sm:text-base">
         <thead>
           <tr class="bg-slate-100 text-slate-800 border-b border-slate-300">
-            <th class="w-[12%] py-2 font-bold border-r border-slate-200">순번</th>
-            <th class="w-[28%] py-2 font-bold border-r border-slate-200">이름</th>
-            <th class="w-[12%] py-2 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전</th>
-            <th class="w-[12%] py-2 font-bold border-r border-slate-200">1G</th>
-            <th class="w-[12%] py-2 font-bold border-r border-slate-200">2G</th>
-            <th class="w-[12%] py-2 font-bold border-r border-slate-200">3G</th>
-            <th class="w-[12%] py-2 font-bold">4G</th>
+            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">순번</th>
+            <th class="w-[28%] py-2.5 font-bold border-r border-slate-200">이름</th>
+            <th class="w-[12%] py-2.5 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전</th>
+            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">1G</th>
+            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">2G</th>
+            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">3G</th>
+            <th class="w-[12%] py-2.5 font-bold">4G</th>
           </tr>
         </thead>
         <tbody id="resultTableBody" class="divide-y divide-slate-200"></tbody>
       </table>
     </div>
 
-    <div class="px-3 py-2.5 bg-slate-100 border-t border-slate-300 flex flex-wrap justify-between items-center gap-2 shrink-0">
-      <p class="text-[11px] sm:text-xs font-medium text-slate-700">
-        'v'는 해당 경기 출전, '-'는 미출전 'x'는 출석 전 또는 조기 복귀
-      </p>
+    <div class="px-3 py-2.5 bg-slate-100 border-t border-slate-300 flex justify-end items-center shrink-0">
       <button type="button" onclick="closeResultModal()" class="px-4 py-1.5 bg-slate-900 text-white text-xs font-bold">
         닫기
       </button>
@@ -340,7 +335,6 @@
     const STORAGE_KEY_PASSWORD = 'hwasan_fc_pw_v1';
     const STORAGE_KEY_TACTICS = 'hwasan_fc_tactics_v1';
     const VALID_POSITIONS = ['FW', 'MF', 'DF', 'OB'];
-    const POS_RANK = { FW: 1, MF: 2, DF: 3, GK: 4, OB: 5 };
 
     const memoryStorage = {};
     function safeGetStorage(key) {
@@ -355,6 +349,7 @@
     let tacticsLayouts = {};
     let currentSwapContext = null;
     let currentTacticsMatchIdx = null;
+    let currentTab = 1;
     let matchOpenState = {};
 
     function getStoredPassword() {
@@ -421,6 +416,14 @@
       if (pos === 'DF') return 'bg-slate-200 text-slate-700';
       if (pos === 'OB') return 'bg-amber-100 text-amber-800';
       return 'bg-slate-200 text-slate-700';
+    }
+
+    function getTokenColorClass(pos, isGk) {
+      if (isGk) return 'bg-amber-100 text-amber-800 border-amber-400';
+      if (pos === 'FW') return 'bg-rose-100 text-rose-700 border-rose-300';
+      if (pos === 'MF') return 'bg-sky-100 text-sky-700 border-sky-300';
+      if (pos === 'DF') return 'bg-slate-200 text-slate-700 border-slate-400';
+      return 'bg-white text-slate-900 border-slate-400';
     }
 
     function getPlayerNameWithPosHtml(player, { ended = false, underline = false, colorClass = 'text-slate-800', compact = false } = {}) {
@@ -506,9 +509,49 @@
         initEmptyMatches();
       }
 
+      setupSwipeNavigation();
       recalculateUpcomingMatches();
       syncMatchOpenDefaults();
       renderAll();
+    }
+
+    function setupSwipeNavigation() {
+      const area = document.getElementById('swipeArea');
+      if (!area) return;
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+
+      area.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const target = e.target;
+        if (target.closest('.table-container') || target.closest('input, select, button, textarea')) {
+          tracking = false;
+          return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      area.addEventListener('touchend', (e) => {
+        if (!tracking) return;
+        tracking = false;
+        if (!document.getElementById('lockScreen').classList.contains('hidden')) return;
+        if (!document.getElementById('tacticsModal').classList.contains('hidden')) return;
+        if (!document.getElementById('resultModal').classList.contains('hidden')) return;
+        if (!document.getElementById('swapModal').classList.contains('hidden')) return;
+
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+        const dx = endX - startX;
+        const dy = endY - startY;
+
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0 && currentTab === 1) switchTab(2);
+          else if (dx > 0 && currentTab === 2) switchTab(1);
+        }
+      }, { passive: true });
     }
 
     function initEmptyMatches() {
@@ -533,6 +576,7 @@
     }
 
     function switchTab(tabNum) {
+      currentTab = tabNum;
       const tab1 = document.getElementById('tab1');
       const tab2 = document.getElementById('tab2');
       const btn1 = document.getElementById('tabBtn1');
@@ -839,20 +883,18 @@
       return '-';
     }
 
-    function getMatchCellHtml(player, match, matchIdx, compact = false) {
+    function getMatchCellHtml(player, match, matchIdx, large = false) {
       const sym = getResultSymbol(player, match, matchIdx);
-      const sizeClass = compact ? 'text-xs font-bold' : 'text-xs px-1.5 py-0.5 rounded font-bold';
-      if (compact) {
-        if (sym === 'v') return `<span class="text-emerald-700 ${sizeClass}">v</span>`;
-        if (sym === 'x') return `<span class="text-rose-600 ${sizeClass}">x</span>`;
-        return `<span class="text-slate-500 ${sizeClass}">-</span>`;
-      }
+      const sizeClass = large
+        ? 'text-sm sm:text-base px-2 py-0.5 rounded font-bold'
+        : 'text-xs px-1.5 py-0.5 rounded font-bold';
+
       if (match.completed && match.gkId === player.id) {
         return `<span class="inline-block bg-amber-100 text-amber-800 ${sizeClass}">GK</span>`;
       }
       if (sym === 'v') return `<span class="inline-block bg-emerald-100 text-emerald-700 ${sizeClass}">v</span>`;
       if (sym === 'x') return `<span class="inline-block bg-rose-50 text-rose-600 ${sizeClass}">x</span>`;
-      return `<span class="text-slate-300 text-xs">-</span>`;
+      return `<span class="text-slate-300 ${large ? 'text-sm sm:text-base font-bold' : 'text-xs'}">-</span>`;
     }
 
     function openResultModal() {
@@ -899,13 +941,13 @@
         else groups.MF.push(p);
       });
 
-      const yMap = { FW: 18, MF: 44, DF: 70, GK: 91 };
+      const yMap = { FW: 18, MF: 45, DF: 71, GK: 91 };
       const coords = {};
       ['FW', 'MF', 'DF', 'GK'].forEach(pos => {
         const list = groups[pos];
         list.forEach((p, idx) => {
           const x = ((idx + 1) / (list.length + 1)) * 100;
-          coords[p.id] = { x, y: yMap[pos], name: p.name };
+          coords[p.id] = { x, y: yMap[pos], name: p.name, pos, isGk: pos === 'GK' };
         });
       });
       return coords;
@@ -936,14 +978,19 @@
     function renderTacticsTokens() {
       const layer = document.getElementById('tacticsTokensLayer');
       const board = document.getElementById('halfPitchBoard');
+      const match = appState.matches[currentTacticsMatchIdx];
       const layout = tacticsLayouts[currentTacticsMatchIdx] || {};
       layer.innerHTML = '';
 
       Object.entries(layout).forEach(([pid, item]) => {
         const p = appState.players.find(pl => pl.id === pid);
         const label = p ? p.name : item.name;
+        const pos = p ? p.position : (item.pos || 'MF');
+        const isGk = match && match.gkId === pid;
+        const tokenColors = getTokenColorClass(pos, isGk);
+
         const el = document.createElement('div');
-        el.className = 'tactics-token bg-white text-slate-900 border-2 border-slate-900 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-md whitespace-nowrap';
+        el.className = `tactics-token ${tokenColors} border-2 rounded-full px-3 py-1 text-[13px] font-extrabold shadow-md whitespace-nowrap`;
         el.style.left = `${item.x}%`;
         el.style.top = `${item.y}%`;
         el.textContent = label;
@@ -957,10 +1004,10 @@
           if (!dragging) return;
           const rect = board.getBoundingClientRect();
           const x = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
-          const y = Math.max(8, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
+          const y = Math.max(6, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
           el.style.left = `${x}%`;
           el.style.top = `${y}%`;
-          tacticsLayouts[currentTacticsMatchIdx][pid] = { x, y, name: label };
+          tacticsLayouts[currentTacticsMatchIdx][pid] = { x, y, name: label, pos, isGk };
         });
         const stopDrag = () => {
           if (!dragging) return;
