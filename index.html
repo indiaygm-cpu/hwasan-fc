@@ -48,7 +48,7 @@
     }
   </style>
 </head>
-<body class="pb-12 text-slate-800">
+<body class="pb-8 text-slate-800">
 
   <!-- 비밀번호 잠금 화면 -->
   <div id="lockScreen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
@@ -125,17 +125,6 @@
         <p class="text-[11px] text-slate-500 mt-1.5">* 포지션 버튼을 누르면 즉시 등록됩니다. OB(참관)는 출전 제외 및 전 경기 ✖ 표시됩니다.</p>
       </div>
 
-      <!-- 최종 경기 종료 시 경기 결과 팝업 배너 -->
-      <div id="allFinishedBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div class="text-xs text-indigo-900">
-          <strong>🎉 모든 경기가 종료되었습니다!</strong>
-          <p class="mt-0.5 text-indigo-700">'경기 결과' 버튼을 눌러 전체화면 출전 현황표를 캡처하세요.</p>
-        </div>
-        <button type="button" onclick="openResultModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg whitespace-nowrap shadow-sm">
-          📋 경기 결과
-        </button>
-      </div>
-
       <!-- 등록 선수 명단 및 출전 현황 표 -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2">
@@ -202,7 +191,7 @@
     <!-- ==================== TAB 2: 1~4경기 출전 명단 ==================== -->
     <section id="tab2" class="hidden space-y-4">
       <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 space-y-1.5">
-        <p><strong>💡 자동 배정 및 접기/펼치기:</strong> 경기 제목 영역을 누르면 명단을 접거나 펼칠 수 있습니다. 기본적으로 <strong>'진행 대기' 경기만 열린 상태</strong>로 표시되며, <strong>출석 시각 오름차순</strong>으로 정렬됩니다.</p>
+        <p><strong>💡 자동 배정 및 접기/펼치기:</strong> 경기 제목 영역을 누르면 명단을 접거나 펼칠 수 있습니다. 기본적으로 <strong>'진행 대기' 경기만 열린 상태</strong>로 표시되며, <strong>누적 경기 수 오름차순 → 출석 시각 오름차순</strong>으로 정렬됩니다.</p>
         <div class="flex items-center gap-1.5 pt-1 text-[11px] font-semibold">
           <span>누적 출전 게이지:</span>
           <span class="inline-flex gap-0.5 align-middle">
@@ -230,6 +219,10 @@
     </section>
 
   </main>
+
+  <footer class="max-w-3xl mx-auto px-4 pt-2 pb-6 text-center text-xs text-slate-500 font-medium">
+    화산FC 감독 양경민 제작
+  </footer>
 
   <!-- ==================== 선수 변경 모달 ==================== -->
   <div id="swapModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
@@ -302,13 +295,13 @@
       <table class="w-full h-full table-fixed text-center border-collapse text-sm sm:text-base">
         <thead>
           <tr class="bg-slate-100 text-slate-800 border-b border-slate-300">
-            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">순번</th>
-            <th class="w-[28%] py-2.5 font-bold border-r border-slate-200 text-center">이름</th>
-            <th class="w-[12%] py-2.5 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전</th>
-            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">1G</th>
-            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">2G</th>
-            <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">3G</th>
-            <th class="w-[12%] py-2.5 font-bold">4G</th>
+            <th class="w-[10%] py-2.5 font-bold border-r border-slate-200">순번</th>
+            <th class="w-[22%] py-2.5 font-bold border-r border-slate-200 text-center">이름</th>
+            <th class="w-[12%] py-2.5 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전수</th>
+            <th class="w-[14%] py-2.5 font-bold border-r border-slate-200">1경기</th>
+            <th class="w-[14%] py-2.5 font-bold border-r border-slate-200">2경기</th>
+            <th class="w-[14%] py-2.5 font-bold border-r border-slate-200">3경기</th>
+            <th class="w-[14%] py-2.5 font-bold">4경기</th>
           </tr>
         </thead>
         <tbody id="resultTableBody" class="divide-y divide-slate-200"></tbody>
@@ -391,11 +384,6 @@
       return appState.matches.filter(m => m.completed).length;
     }
 
-    function isAllMatchesFinished() {
-      return appState.matches.length === MATCH_COUNT &&
-        appState.matches.every(m => m.completed || m.closed);
-    }
-
     function getPositionBadgeClass(pos) {
       if (pos === 'FW') return 'bg-rose-100 text-rose-700';
       if (pos === 'MF') return 'bg-sky-100 text-sky-700';
@@ -455,8 +443,10 @@
 
     function sortPlayersByAttendance(players) {
       return [...players].sort((a, b) => {
-        if ((a.order || 0) !== (b.order || 0)) return (a.order || 0) - (b.order || 0);
-        return String(a.regTime || '').localeCompare(String(b.regTime || ''));
+        const tA = String(a.regTime || '');
+        const tB = String(b.regTime || '');
+        if (tA !== tB) return tA.localeCompare(tB);
+        return (a.order || 0) - (b.order || 0);
       });
     }
 
@@ -716,7 +706,11 @@
           .sort((a, b) => {
             const cA = getFieldPlayCountBefore(a.id, i);
             const cB = getFieldPlayCountBefore(b.id, i);
-            return cA !== cB ? cA - cB : a.order - b.order;
+            if (cA !== cB) return cA - cB;
+            const tA = String(a.regTime || '');
+            const tB = String(b.regTime || '');
+            if (tA !== tB) return tA.localeCompare(tB);
+            return a.order - b.order;
           });
 
         const newFieldIds = [];
@@ -732,10 +726,10 @@
       }
     }
 
-    function openSwapModal(matchIdx, slotType, targetPlayerId = null) {
+    function openSwapModal(matchIdx, slotType, targetSlotIdx = null) {
       const match = appState.matches[matchIdx];
       if (match.closed) return;
-      currentSwapContext = { matchIdx, slotType, targetPlayerId };
+      currentSwapContext = { matchIdx, slotType, targetSlotIdx };
 
       const listEl = document.getElementById('swapCandidateList');
       const pool = sortPlayersByAttendance(
@@ -791,7 +785,7 @@
 
     function applySwap(selectedPlayerId) {
       if (!currentSwapContext) return;
-      const { matchIdx, slotType, targetPlayerId } = currentSwapContext;
+      const { matchIdx, slotType, targetSlotIdx } = currentSwapContext;
       const match = appState.matches[matchIdx];
 
       if (slotType === 'GK') {
@@ -808,28 +802,26 @@
           match.gkId = null;
           match.manualGk = false;
         }
+        const slotIdx = targetSlotIdx !== null ? targetSlotIdx : 0;
         const existingIdx = selectedPlayerId ? match.fieldIds.indexOf(selectedPlayerId) : -1;
-        const targetIdx = targetPlayerId ? match.fieldIds.indexOf(targetPlayerId) : -1;
 
-        if (selectedPlayerId && targetIdx !== -1) {
-          if (existingIdx !== -1) {
-            const temp = match.fieldIds[targetIdx];
-            match.fieldIds[targetIdx] = selectedPlayerId;
-            match.fieldIds[existingIdx] = temp;
+        if (selectedPlayerId) {
+          if (existingIdx !== -1 && existingIdx !== slotIdx) {
+            const temp = match.fieldIds[slotIdx];
+            match.fieldIds[slotIdx] = selectedPlayerId;
+            if (temp) match.fieldIds[existingIdx] = temp;
+            else match.fieldIds.splice(existingIdx, 1);
           } else {
-            match.fieldIds[targetIdx] = selectedPlayerId;
+            match.fieldIds[slotIdx] = selectedPlayerId;
           }
-        } else if (selectedPlayerId) {
-          if (match.fieldIds.length < 10) match.fieldIds.push(selectedPlayerId);
-          else match.fieldIds[match.fieldIds.length - 1] = selectedPlayerId;
-        } else if (targetIdx !== -1) {
-          match.fieldIds.splice(targetIdx, 1);
+        } else if (slotIdx < match.fieldIds.length) {
+          match.fieldIds.splice(slotIdx, 1);
         }
 
-        // 현재 확정된 10명 슬롯을 manualField로 고정해 자동재배정에서 유지
+        // 변경된 선수가 해당 순번에 유지되도록 manualField에 고정
         match.manualField = {};
         match.fieldIds.slice(0, 10).forEach((pid, idx) => {
-          match.manualField[idx] = pid;
+          if (pid) match.manualField[idx] = pid;
         });
       }
 
@@ -873,7 +865,7 @@
       syncMatchOpenDefaults();
       saveData();
       renderAll();
-      if (isAllMatchesFinished() && appState.players.length > 0) openResultModal();
+      openResultModal();
     }
 
     function getResultSymbol(player, match, matchIdx) {
@@ -1050,8 +1042,6 @@
         ? `출전 ${activeCount} / 참관 ${obCount} / 총 ${appState.players.length}명`
         : `활동 ${activeCount}명 / 총 ${appState.players.length}명 (최대 30)`;
 
-      document.getElementById('allFinishedBanner').classList.toggle('hidden', !(isAllMatchesFinished() && appState.players.length > 0));
-
       const tbody = document.getElementById('playerTableBody');
       tbody.innerHTML = '';
 
@@ -1108,15 +1098,26 @@
               ? '<span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full">진행 대기</span>'
               : '<span class="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-full">대기중</span>';
 
-        const orderedFieldIds = [...match.fieldIds].sort((a, b) => {
-          const pA = appState.players.find(x => x.id === a);
-          const pB = appState.players.find(x => x.id === b);
-          return (pA?.order || 999) - (pB?.order || 999);
-        });
+        const displayEntries = match.fieldIds.map((pid, origIdx) => ({ pid, origIdx }));
+        if (!match.completed) {
+          displayEntries.sort((a, b) => {
+            const cA = getFieldPlayCountBefore(a.pid, idx);
+            const cB = getFieldPlayCountBefore(b.pid, idx);
+            if (cA !== cB) return cA - cB;
+            const pA = appState.players.find(x => x.id === a.pid);
+            const pB = appState.players.find(x => x.id === b.pid);
+            const tA = String(pA?.regTime || '');
+            const tB = String(pB?.regTime || '');
+            if (tA !== tB) return tA.localeCompare(tB);
+            return (pA?.order || 999) - (pB?.order || 999);
+          });
+        }
 
         let fieldRowsHtml = '';
         for (let s = 0; s < 10; s++) {
-          const pid = orderedFieldIds[s];
+          const entry = displayEntries[s];
+          const pid = entry ? entry.pid : null;
+          const targetSlotIdx = entry ? entry.origIdx : s;
           const p = appState.players.find(item => item.id === pid);
           const playCnt = p ? getCompletedFieldCount(p.id) : 0;
 
@@ -1132,7 +1133,7 @@
               <div class="flex items-center gap-2.5 shrink-0">
                 ${p ? getPlayGaugeHtml(playCnt) : ''}
                 ${!match.closed
-                  ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${p ? `'${p.id}'` : 'null'})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md">변경</button>`
+                  ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${targetSlotIdx})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md">변경</button>`
                   : ''
                 }
               </div>
