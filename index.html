@@ -111,20 +111,18 @@
           <h2 class="font-bold text-base text-slate-800">신규 선수 등록</h2>
           <span id="playerCountBadge" class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full">0 / 30명</span>
         </div>
-        <form onsubmit="addPlayer(event)" class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="playerNameInput" placeholder="선수 이름 입력 (예: 홍길동)" maxlength="15"
-            class="flex-1 border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" required />
-          <select id="playerPosInput" class="border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="FW">FW (공격)</option>
-            <option value="MF" selected>MF (미드필더)</option>
-            <option value="DF">DF (수비)</option>
-            <option value="OB">OB (참관)</option>
-          </select>
-          <button type="submit" class="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-lg text-sm whitespace-nowrap shadow-sm">
-            등록
-          </button>
-        </form>
-        <p class="text-[11px] text-slate-500 mt-1.5">* 등록 시 연간 누적 출석에 자동 저장됩니다. OB(참관)는 명단에는 포함되나 출전하지 않으며 모든 경기가 X로 표시됩니다.</p>
+        <div class="flex items-center gap-1.5">
+          <input type="text" id="playerNameInput" placeholder="이름 입력" maxlength="15"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addPlayerWithPos('MF');}"
+            class="w-28 sm:w-36 shrink-0 border border-slate-300 rounded-lg px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex-1 grid grid-cols-4 gap-1">
+            <button type="button" onclick="addPlayerWithPos('FW')" class="bg-rose-100 hover:bg-rose-200 active:bg-rose-300 text-rose-700 font-extrabold py-2 rounded-lg text-xs">FW</button>
+            <button type="button" onclick="addPlayerWithPos('MF')" class="bg-sky-100 hover:bg-sky-200 active:bg-sky-300 text-sky-700 font-extrabold py-2 rounded-lg text-xs">MF</button>
+            <button type="button" onclick="addPlayerWithPos('DF')" class="bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-700 font-extrabold py-2 rounded-lg text-xs">DF</button>
+            <button type="button" onclick="addPlayerWithPos('OB')" class="bg-amber-100 hover:bg-amber-200 active:bg-amber-300 text-amber-800 font-extrabold py-2 rounded-lg text-xs">OB</button>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1.5">* 포지션 버튼을 누르면 즉시 등록됩니다. OB(참관)는 출전 제외 및 전 경기 ✖ 표시됩니다.</p>
       </div>
 
       <!-- 최종 경기 종료 시 경기 결과 팝업 배너 -->
@@ -154,14 +152,14 @@
           <table class="w-full text-center border-collapse text-xs sm:text-sm whitespace-nowrap">
             <thead>
               <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <th class="py-2.5 px-2 font-semibold">순번</th>
-                <th class="py-2.5 px-2 font-semibold text-left">이름</th>
-                <th class="py-2.5 px-2 font-semibold text-blue-700 bg-blue-50/50">출전수</th>
-                <th class="py-2.5 px-1.5 font-semibold">1경기</th>
-                <th class="py-2.5 px-1.5 font-semibold">2경기</th>
-                <th class="py-2.5 px-1.5 font-semibold">3경기</th>
-                <th class="py-2.5 px-1.5 font-semibold">4경기</th>
-                <th class="py-2.5 px-2 font-semibold">등록시각</th>
+                <th class="py-2.5 px-1.5 font-semibold">순번</th>
+                <th class="py-2.5 px-1.5 font-semibold text-center">이름</th>
+                <th class="py-2.5 px-1.5 font-semibold text-blue-700 bg-blue-50/50">출전수</th>
+                <th class="py-2.5 px-1 font-semibold">1경기</th>
+                <th class="py-2.5 px-1 font-semibold">2경기</th>
+                <th class="py-2.5 px-1 font-semibold">3경기</th>
+                <th class="py-2.5 px-1 font-semibold">4경기</th>
+                <th class="py-2.5 px-1.5 font-semibold">등록시각</th>
               </tr>
             </thead>
             <tbody id="playerTableBody" class="divide-y divide-slate-100"></tbody>
@@ -175,7 +173,7 @@
           <h3 class="font-bold text-sm text-rose-600 mb-1.5 flex items-center gap-1">
             <span>⏹️</span> 선수 경기 종료 처리
           </h3>
-          <p class="text-xs text-slate-500 mb-2">경기 종료 처리된 선수는 이후 모든 경기 명단에서 자동 제외되며, 남은 경기에 X로 표시됩니다.</p>
+          <p class="text-xs text-slate-500 mb-2">경기 종료 처리된 선수는 이후 모든 경기 명단에서 자동 제외되며, 남은 경기에 ✖로 표시됩니다.</p>
           <div class="flex gap-2">
             <select id="exitPlayerSelect" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
               <option value="">-- 경기 종료할 선수 선택 --</option>
@@ -205,12 +203,15 @@
     <section id="tab2" class="hidden space-y-4">
       <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 space-y-1.5">
         <p><strong>💡 자동 배정 및 접기/펼치기:</strong> 경기 제목 영역을 누르면 명단을 접거나 펼칠 수 있습니다. 기본적으로 <strong>'진행 대기' 경기만 열린 상태</strong>로 표시되며, <strong>출석 시각 오름차순</strong>으로 정렬됩니다.</p>
-        <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold">
-          <span class="text-slate-900">■ 누적 0회</span>
-          <span class="text-blue-600">■ 누적 1회</span>
-          <span class="text-emerald-600">■ 누적 2회</span>
-          <span class="text-purple-600">■ 누적 3회</span>
-          <span class="text-amber-600">■ 누적 4회+</span>
+        <div class="flex items-center gap-1.5 pt-1 text-[11px] font-semibold">
+          <span>누적 출전 게이지:</span>
+          <span class="inline-flex gap-0.5 align-middle">
+            <span class="w-3 h-2 rounded-xs bg-emerald-500"></span>
+            <span class="w-3 h-2 rounded-xs bg-emerald-500"></span>
+            <span class="w-3 h-2 rounded-xs bg-slate-200"></span>
+            <span class="w-3 h-2 rounded-xs bg-slate-200"></span>
+          </span>
+          <span class="text-slate-600">(좌측부터 1칸씩 채움)</span>
         </div>
       </div>
 
@@ -257,26 +258,19 @@
 
       <div class="p-3 bg-slate-100 flex-1 overflow-auto flex flex-col items-center justify-center">
         <div id="halfPitchBoard" class="relative w-full max-w-[380px] aspect-[3/3.5] rounded-lg overflow-hidden border-2 border-emerald-200 shadow-inner bg-emerald-700">
-          <!-- 축구 경기장 반코트 SVG (세로로 더 길게 조정) -->
           <svg viewBox="0 0 360 420" class="w-full h-full block pointer-events-none" preserveAspectRatio="none">
             <rect x="0" y="0" width="360" height="420" fill="#15803d" />
             <rect x="0" y="0" width="360" height="52.5" fill="#166534" opacity="0.45" />
             <rect x="0" y="105" width="360" height="52.5" fill="#166534" opacity="0.45" />
             <rect x="0" y="210" width="360" height="52.5" fill="#166534" opacity="0.45" />
             <rect x="0" y="315" width="360" height="52.5" fill="#166534" opacity="0.45" />
-            <!-- 외곽선 & 하프라인 -->
             <rect x="14" y="14" width="332" height="392" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
             <line x1="14" y1="14" x2="346" y2="14" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <!-- 센터 서클 반쪽 -->
             <path d="M 122 14 A 58 58 0 0 0 238 14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <!-- 페널티 에어리어 -->
             <rect x="70" y="274" width="220" height="132" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <!-- 골 에어리어 -->
             <rect x="128" y="346" width="104" height="60" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <!-- 페널티 스팟 & 아크 -->
             <circle cx="180" cy="318" r="3.5" fill="rgba(255,255,255,0.85)" />
             <path d="M 134 274 A 58 42 0 0 1 226 274" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
-            <!-- 골대 -->
             <rect x="148" y="406" width="64" height="10" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="2.5" />
           </svg>
           <div id="tacticsTokensLayer" class="absolute inset-0"></div>
@@ -294,7 +288,7 @@
     </div>
   </div>
 
-  <!-- ==================== 경기 결과 전체화면 팝업 (모서리 네모, 이름 가운데 정렬, 글자 확대) ==================== -->
+  <!-- ==================== 경기 결과 전체화면 팝업 ==================== -->
   <div id="resultModal" class="fixed inset-0 bg-white z-50 hidden flex flex-col w-screen h-screen rounded-none">
     <div class="px-3 py-2.5 bg-slate-900 text-white flex justify-between items-center shrink-0">
       <div>
@@ -309,7 +303,7 @@
         <thead>
           <tr class="bg-slate-100 text-slate-800 border-b border-slate-300">
             <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">순번</th>
-            <th class="w-[28%] py-2.5 font-bold border-r border-slate-200">이름</th>
+            <th class="w-[28%] py-2.5 font-bold border-r border-slate-200 text-center">이름</th>
             <th class="w-[12%] py-2.5 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전</th>
             <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">1G</th>
             <th class="w-[12%] py-2.5 font-bold border-r border-slate-200">2G</th>
@@ -402,14 +396,6 @@
         appState.matches.every(m => m.completed || m.closed);
     }
 
-    function getPlayCountColorClass(count) {
-      if (count <= 0) return 'text-slate-900';
-      if (count === 1) return 'text-blue-600';
-      if (count === 2) return 'text-emerald-600';
-      if (count === 3) return 'text-purple-600';
-      return 'text-amber-600';
-    }
-
     function getPositionBadgeClass(pos) {
       if (pos === 'FW') return 'bg-rose-100 text-rose-700';
       if (pos === 'MF') return 'bg-sky-100 text-sky-700';
@@ -426,14 +412,23 @@
       return 'bg-white text-slate-900 border-slate-400';
     }
 
-    function getPlayerNameWithPosHtml(player, { ended = false, underline = false, colorClass = 'text-slate-800', compact = false } = {}) {
+    function getPlayerNameWithPosHtml(player, { ended = false, underline = false, compact = false } = {}) {
       const pos = VALID_POSITIONS.includes(player.position) ? player.position : 'MF';
       const badgeClass = getPositionBadgeClass(pos);
       const badgeSize = compact ? 'text-[9px] px-1 py-0.5 mr-1' : 'text-[10px] px-1.5 py-0.5 mr-1';
       const nameClass = ended
         ? 'ended-name-wrap font-bold'
-        : `font-bold ${colorClass} ${underline ? 'underline decoration-slate-300 underline-offset-2' : ''}`;
+        : `font-bold text-slate-800 ${underline ? 'underline decoration-slate-300 underline-offset-2' : ''}`;
       return `<span class="inline-block font-bold rounded align-middle ${badgeClass} ${badgeSize}">${pos}</span><span class="${nameClass}">${player.name}</span>`;
+    }
+
+    function getPlayGaugeHtml(count) {
+      const filled = Math.max(0, Math.min(4, count));
+      let bars = '';
+      for (let i = 0; i < 4; i++) {
+        bars += `<span class="w-4 h-2.5 rounded-xs ${i < filled ? 'bg-emerald-500' : 'bg-slate-200'}"></span>`;
+      }
+      return `<span class="inline-flex items-center gap-0.5" title="누적 ${count}회">${bars}</span>`;
     }
 
     function isEligiblePlayer(p) {
@@ -518,9 +513,7 @@
     function setupSwipeNavigation() {
       const area = document.getElementById('swipeArea');
       if (!area) return;
-      let startX = 0;
-      let startY = 0;
-      let tracking = false;
+      let startX = 0, startY = 0, tracking = false;
 
       area.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1) return;
@@ -542,11 +535,8 @@
         if (!document.getElementById('resultModal').classList.contains('hidden')) return;
         if (!document.getElementById('swapModal').classList.contains('hidden')) return;
 
-        const endX = e.changedTouches[0].clientX;
-        const endY = e.changedTouches[0].clientY;
-        const dx = endX - startX;
-        const dy = endY - startY;
-
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
         if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
           if (dx < 0 && currentTab === 1) switchTab(2);
           else if (dx > 0 && currentTab === 2) switchTab(1);
@@ -594,13 +584,15 @@
       }
     }
 
-    function addPlayer(e) {
-      if (e) e.preventDefault();
+    function addPlayerWithPos(position) {
       const input = document.getElementById('playerNameInput');
-      const posSelect = document.getElementById('playerPosInput');
       const name = input.value.trim();
-      const position = VALID_POSITIONS.includes(posSelect.value) ? posSelect.value : 'MF';
-      if (!name) return;
+      if (!name) {
+        alert('선수 이름을 먼저 입력해주세요.');
+        input.focus();
+        return;
+      }
+      if (!VALID_POSITIONS.includes(position)) position = 'MF';
       if (appState.players.length >= 30) {
         alert('최대 30명까지만 등록할 수 있습니다.');
         return;
@@ -620,6 +612,7 @@
         annualRecords.push({ date: getTodayStr(), name, time: timeStr });
       }
       input.value = '';
+      input.focus();
       recalculateUpcomingMatches();
       saveData();
       renderAll();
@@ -703,9 +696,11 @@
           match.gkId = null;
           match.manualGk = false;
         }
+
         const fixedSlots = {};
         const usedIds = new Set();
         if (match.gkId) usedIds.add(match.gkId);
+
         for (let s = 0; s < 10; s++) {
           const manualId = match.manualField[s];
           if (manualId && !usedIds.has(manualId) && activePlayers.some(p => p.id === manualId)) {
@@ -715,6 +710,7 @@
             delete match.manualField[s];
           }
         }
+
         const candidates = activePlayers
           .filter(p => !usedIds.has(p.id))
           .sort((a, b) => {
@@ -736,10 +732,10 @@
       }
     }
 
-    function openSwapModal(matchIdx, slotType, slotIdx = null) {
+    function openSwapModal(matchIdx, slotType, targetPlayerId = null) {
       const match = appState.matches[matchIdx];
       if (match.closed) return;
-      currentSwapContext = { matchIdx, slotType, slotIdx };
+      currentSwapContext = { matchIdx, slotType, targetPlayerId };
 
       const listEl = document.getElementById('swapCandidateList');
       const pool = sortPlayersByAttendance(
@@ -755,14 +751,13 @@
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'w-full text-left px-3 py-2.5 text-xs text-rose-600 font-bold hover:bg-rose-50';
-        clearBtn.textContent = '× GK 지정 해제';
+        clearBtn.textContent = '✖ GK 지정 해제';
         clearBtn.onclick = () => applySwap(null);
         listEl.appendChild(clearBtn);
       }
 
       pool.forEach(p => {
         const playCount = getCompletedFieldCount(p.id);
-        const colorClass = getPlayCountColorClass(playCount);
         const isGk = match.gkId === p.id;
         const isField = match.fieldIds.includes(p.id);
         const badge = isGk
@@ -774,12 +769,12 @@
         btn.className = 'w-full flex items-center justify-between px-3 py-2.5 text-sm hover:bg-slate-50 text-left';
         btn.innerHTML = `
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-slate-800">${p.order}. ${getPlayerNameWithPosHtml(p, { colorClass })}</span>
+            <span class="font-bold text-slate-800">${p.order}. ${getPlayerNameWithPosHtml(p)}</span>
             <span class="text-xs text-slate-400">(${p.regTime})</span>
           </div>
           <div class="flex items-center gap-2">
             ${badge}
-            <span class="text-xs font-semibold ${colorClass}">출전 ${playCount}회</span>
+            ${getPlayGaugeHtml(playCount)}
           </div>
         `;
         btn.onclick = () => applySwap(p.id);
@@ -796,7 +791,7 @@
 
     function applySwap(selectedPlayerId) {
       if (!currentSwapContext) return;
-      const { matchIdx, slotType, slotIdx } = currentSwapContext;
+      const { matchIdx, slotType, targetPlayerId } = currentSwapContext;
       const match = appState.matches[matchIdx];
 
       if (slotType === 'GK') {
@@ -809,21 +804,33 @@
         match.gkId = selectedPlayerId;
         match.manualGk = Boolean(selectedPlayerId);
       } else {
-        if (match.gkId === selectedPlayerId) { match.gkId = null; match.manualGk = false; }
-        const prevPlayerId = match.fieldIds[slotIdx];
-        for (const [sIdx, pid] of Object.entries(match.manualField)) {
-          if (pid === selectedPlayerId) {
-            if (prevPlayerId && prevPlayerId !== selectedPlayerId) match.manualField[sIdx] = prevPlayerId;
-            else delete match.manualField[sIdx];
+        if (match.gkId === selectedPlayerId) {
+          match.gkId = null;
+          match.manualGk = false;
+        }
+        const existingIdx = selectedPlayerId ? match.fieldIds.indexOf(selectedPlayerId) : -1;
+        const targetIdx = targetPlayerId ? match.fieldIds.indexOf(targetPlayerId) : -1;
+
+        if (selectedPlayerId && targetIdx !== -1) {
+          if (existingIdx !== -1) {
+            const temp = match.fieldIds[targetIdx];
+            match.fieldIds[targetIdx] = selectedPlayerId;
+            match.fieldIds[existingIdx] = temp;
+          } else {
+            match.fieldIds[targetIdx] = selectedPlayerId;
           }
+        } else if (selectedPlayerId) {
+          if (match.fieldIds.length < 10) match.fieldIds.push(selectedPlayerId);
+          else match.fieldIds[match.fieldIds.length - 1] = selectedPlayerId;
+        } else if (targetIdx !== -1) {
+          match.fieldIds.splice(targetIdx, 1);
         }
-        if (selectedPlayerId) {
-          match.fieldIds[slotIdx] = selectedPlayerId;
-          match.manualField[slotIdx] = selectedPlayerId;
-        } else {
-          match.fieldIds.splice(slotIdx, 1);
-          delete match.manualField[slotIdx];
-        }
+
+        // 현재 확정된 10명 슬롯을 manualField로 고정해 자동재배정에서 유지
+        match.manualField = {};
+        match.fieldIds.slice(0, 10).forEach((pid, idx) => {
+          match.manualField[idx] = pid;
+        });
       }
 
       delete tacticsLayouts[matchIdx];
@@ -892,8 +899,8 @@
       if (match.completed && match.gkId === player.id) {
         return `<span class="inline-block bg-amber-100 text-amber-800 ${sizeClass}">GK</span>`;
       }
-      if (sym === 'v') return `<span class="inline-block bg-emerald-100 text-emerald-700 ${sizeClass}">v</span>`;
-      if (sym === 'x') return `<span class="inline-block bg-rose-50 text-rose-600 ${sizeClass}">x</span>`;
+      if (sym === 'v') return `<span class="inline-block bg-emerald-100 text-emerald-700 ${sizeClass}">✔</span>`;
+      if (sym === 'x') return `<span class="inline-block bg-rose-50 text-rose-600 ${sizeClass}">✖</span>`;
       return `<span class="text-slate-300 ${large ? 'text-sm sm:text-base font-bold' : 'text-xs'}">-</span>`;
     }
 
@@ -1055,21 +1062,20 @@
           const totalPlays = getCompletedFieldCount(player.id);
           let matchCells = '';
           for (let i = 0; i < MATCH_COUNT; i++) {
-            matchCells += `<td class="py-2.5 px-1.5">${getMatchCellHtml(player, appState.matches[i], i, false)}</td>`;
+            matchCells += `<td class="py-2.5 px-1">${getMatchCellHtml(player, appState.matches[i], i, false)}</td>`;
           }
           const tr = document.createElement('tr');
           tr.className = player.ended ? 'bg-slate-100 text-slate-400' : 'hover:bg-slate-50';
           tr.innerHTML = `
-            <td class="py-2.5 px-2 font-medium">${player.order}</td>
-            <td class="py-2.5 px-2 text-left">
-              <button type="button" onclick="editPlayerName('${player.id}')">
+            <td class="py-2.5 px-1.5 font-medium">${player.order}</td>
+            <td class="py-2.5 px-1.5 text-left max-w-[84px] sm:max-w-[100px] truncate">
+              <button type="button" onclick="editPlayerName('${player.id}')" class="truncate">
                 ${getPlayerNameWithPosHtml(player, { ended: player.ended, underline: !player.ended })}
               </button>
-              ${player.ended ? '<span class="ml-1 inline-block bg-slate-200 text-slate-600 text-[10px] px-1.5 py-0.5 rounded font-bold align-middle">경기종료</span>' : ''}
             </td>
-            <td class="py-2.5 px-2 font-extrabold text-blue-700 bg-blue-50/40">${totalPlays}</td>
+            <td class="py-2.5 px-1.5 font-extrabold text-blue-700 bg-blue-50/40">${totalPlays}</td>
             ${matchCells}
-            <td class="py-2.5 px-2 text-xs text-slate-500">${player.regTime}</td>
+            <td class="py-2.5 px-1.5 text-xs text-slate-500">${player.regTime}</td>
           `;
           tbody.appendChild(tr);
         });
@@ -1111,28 +1117,48 @@
         let fieldRowsHtml = '';
         for (let s = 0; s < 10; s++) {
           const pid = orderedFieldIds[s];
-          const actualIdx = pid ? match.fieldIds.indexOf(pid) : s;
           const p = appState.players.find(item => item.id === pid);
           const playCnt = p ? getCompletedFieldCount(p.id) : 0;
-          const colorClass = getPlayCountColorClass(playCnt);
 
           fieldRowsHtml += `
-            <div class="flex items-center justify-between py-2 px-3 ${s % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-100 last:border-none">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">${s + 1}</span>
+            <div class="flex items-center justify-between py-2 px-3 ${s % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-100">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-5 h-5 shrink-0 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">${s + 1}</span>
                 ${p
-                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(p, { colorClass })}</span>
-                     <span class="text-[11px] text-slate-400">(${p.regTime} · 누적 ${playCnt}회)</span>`
+                  ? `<span class="text-sm truncate">${getPlayerNameWithPosHtml(p)}</span>`
                   : `<span class="text-xs text-slate-400 italic">${match.closed ? '경기 종료' : '미배정'}</span>`
                 }
               </div>
-              ${!match.closed
-                ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${actualIdx})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md">변경</button>`
-                : ''
-              }
+              <div class="flex items-center gap-2.5 shrink-0">
+                ${p ? getPlayGaugeHtml(playCnt) : ''}
+                ${!match.closed
+                  ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${p ? `'${p.id}'` : 'null'})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md">변경</button>`
+                  : ''
+                }
+              </div>
             </div>
           `;
         }
+
+        const gkPlayCnt = gkPlayer ? getCompletedFieldCount(gkPlayer.id) : 0;
+        const gkRowHtml = `
+          <div class="flex items-center justify-between py-2 px-3 bg-amber-50/70">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 h-5 shrink-0 rounded-full bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center">GK</span>
+              ${gkPlayer
+                ? `<span class="text-sm truncate">${getPlayerNameWithPosHtml(gkPlayer)}</span>`
+                : `<span class="text-xs text-slate-500">${match.closed ? '경기 종료' : '골키퍼를 선택해주세요'}</span>`
+              }
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              ${gkPlayer ? getPlayGaugeHtml(gkPlayCnt) : ''}
+              ${!match.closed
+                ? `<button type="button" onclick="openSwapModal(${idx}, 'GK')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-md">${gkPlayer ? '변경' : '선택'}</button>`
+                : ''
+              }
+            </div>
+          </div>
+        `;
 
         const card = document.createElement('div');
         card.className = `bg-white rounded-xl shadow-sm border ${match.closed ? 'border-slate-300 opacity-85' : match.completed ? 'border-emerald-300' : 'border-slate-200'} overflow-hidden`;
@@ -1148,27 +1174,17 @@
                 예상 배치
               </button>
               <button type="button" onclick="completeMatch(${idx})" ${!canComplete ? 'disabled' : ''}
-                class="px-3 py-1.5 rounded-lg text-xs font-bold ${match.completed ? 'bg-emerald-600 text-white' : canComplete ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${match.completed ? 'bg-emerald-600 text-white' : canComplete ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
                 ${match.completed ? '✔ 확정 완료' : '출전 완료'}
               </button>
             </div>
           </div>
 
           <div class="${isOpen ? '' : 'hidden'}">
-            <div class="px-3 py-2.5 bg-amber-50/70 border-b border-amber-200/70 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="bg-amber-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded">GK</span>
-                ${gkPlayer
-                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(gkPlayer, { colorClass: getPlayCountColorClass(getCompletedFieldCount(gkPlayer.id)) })}</span>`
-                  : `<span class="text-xs text-slate-500">${match.closed ? '경기 종료' : '골키퍼를 선택해주세요'}</span>`
-                }
-              </div>
-              ${!match.closed
-                ? `<button type="button" onclick="openSwapModal(${idx}, 'GK')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-md">${gkPlayer ? 'GK 변경' : 'GK 선택'}</button>`
-                : ''
-              }
+            <div class="divide-y divide-slate-100">
+              ${fieldRowsHtml}
+              ${gkRowHtml}
             </div>
-            <div class="divide-y divide-slate-100">${fieldRowsHtml}</div>
           </div>
         `;
         container.appendChild(card);
