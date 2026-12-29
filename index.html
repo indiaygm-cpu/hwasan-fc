@@ -34,9 +34,39 @@
       height: 1.5px;
       background: #94a3b8;
     }
+    .tactics-token {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      z-index: 10;
+    }
+    .tactics-token:active {
+      cursor: grabbing;
+      z-index: 30;
+    }
   </style>
 </head>
 <body class="pb-12 text-slate-800">
+
+  <!-- 비밀번호 잠금 화면 -->
+  <div id="lockScreen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+    <form onsubmit="unlockApp(event)" class="w-full max-w-xs bg-slate-800 border border-slate-700 rounded-2xl p-6 text-white shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">⚽</div>
+        <h1 class="font-bold text-lg">화산FC 경기 운영</h1>
+        <p class="text-xs text-slate-400">접속 비밀번호를 입력하세요</p>
+      </div>
+      <input type="password" id="passwordInput" inputmode="numeric" autocomplete="current-password"
+        placeholder="비밀번호 입력"
+        class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3 text-center text-lg tracking-widest text-white focus:outline-none focus:ring-2 focus:ring-amber-400" required />
+      <p id="lockErrorMsg" class="text-xs text-rose-400 text-center hidden">비밀번호가 올바르지 않습니다.</p>
+      <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl text-sm">
+        입장하기
+      </button>
+    </form>
+  </div>
 
   <!-- 상단 헤더 -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
@@ -48,9 +78,14 @@
           <p id="todayDateDisplay" class="text-xs text-slate-300"></p>
         </div>
       </div>
-      <button type="button" onclick="exportAnnualExcel()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow flex items-center gap-1 whitespace-nowrap">
-        <span>📊</span> 출석 통계
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="changePassword()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2.5 py-2 rounded-lg whitespace-nowrap">
+          🔒 비번변경
+        </button>
+        <button type="button" onclick="exportAnnualExcel()" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow flex items-center gap-1 whitespace-nowrap">
+          <span>📊</span> 출석 통계
+        </button>
+      </div>
     </div>
 
     <!-- 탭 네비게이션 -->
@@ -95,7 +130,7 @@
       <div id="allFinishedBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="text-xs text-indigo-900">
           <strong>🎉 모든 경기가 종료되었습니다!</strong>
-          <p class="mt-0.5 text-indigo-700">'경기 결과' 버튼을 눌러 한 화면에 정리된 출전 현황표를 캡처하세요.</p>
+          <p class="mt-0.5 text-indigo-700">'경기 결과' 버튼을 눌러 전체화면 출전 현황표를 캡처하세요.</p>
         </div>
         <button type="button" onclick="openResultModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg whitespace-nowrap shadow-sm">
           📋 경기 결과
@@ -168,7 +203,7 @@
     <!-- ==================== TAB 2: 1~4경기 출전 명단 ==================== -->
     <section id="tab2" class="hidden space-y-4">
       <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800 space-y-1.5">
-        <p><strong>💡 자동 배정 및 접기/펼치기:</strong> 경기 제목 영역을 누르면 명단을 접거나 펼칠 수 있습니다. 기본적으로 <strong>'진행 대기' 경기만 열린 상태</strong>로 표시됩니다.</p>
+        <p><strong>💡 자동 배정 및 접기/펼치기:</strong> 경기 제목 영역을 누르면 명단을 접거나 펼칠 수 있습니다. 기본적으로 <strong>'진행 대기' 경기만 열린 상태</strong>로 표시되며, <strong>출석 시각 오름차순</strong>으로 정렬됩니다.</p>
         <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold">
           <span class="text-slate-900">■ 누적 0회</span>
           <span class="text-blue-600">■ 누적 1회</span>
@@ -179,6 +214,17 @@
       </div>
 
       <div id="matchesContainer" class="space-y-3"></div>
+
+      <!-- 페이지 하단 일괄 경기 종료 버튼 -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-sm text-slate-800">남은 경기 일괄 마감</h3>
+          <p class="text-xs text-slate-500">출전 완료하지 않은 경기부터 남은 모든 경기를 종료 처리합니다.</p>
+        </div>
+        <button type="button" onclick="closeRemainingMatches()" class="bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold px-4 py-2.5 rounded-lg text-sm whitespace-nowrap shadow-sm">
+          경기 종료
+        </button>
+      </div>
     </section>
 
   </main>
@@ -200,71 +246,147 @@
     </div>
   </div>
 
-  <!-- ==================== 경기 결과 캡처 전용 팝업 모달 (포지션·등록시각 제외, 밑줄 없음) ==================== -->
-  <div id="resultModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-2">
-    <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-      <div class="px-3.5 py-2.5 bg-slate-900 text-white flex justify-between items-center">
+  <!-- ==================== 예상 배치 반코트 팝업 모달 ==================== -->
+  <div id="tacticsModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[94vh]">
+      <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center">
         <div>
-          <h3 class="font-bold text-sm leading-tight">화산FC 경기 결과</h3>
-          <p id="resultModalDate" class="text-[10px] text-slate-300"></p>
+          <h3 id="tacticsModalTitle" class="font-bold text-sm">예상 배치</h3>
+          <p class="text-[11px] text-slate-300">돌을 드래그해서 위치를 조정하세요 (위: FW → MF → DF → GK)</p>
         </div>
-        <button type="button" onclick="closeResultModal()" class="text-slate-300 hover:text-white text-xl leading-none px-1">&times;</button>
+        <button type="button" onclick="closeTacticsModal()" class="text-slate-300 hover:text-white text-2xl leading-none px-1">&times;</button>
       </div>
-      <div class="p-2 max-h-[82vh] overflow-y-auto bg-white">
-        <table class="w-full table-fixed text-center border-collapse text-[12px] leading-tight">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 border-y border-slate-300">
-              <th class="w-[10%] py-2 font-bold">번호</th>
-              <th class="w-[26%] py-2 px-1.5 font-bold text-left">이름</th>
-              <th class="w-[12%] py-2 font-bold text-blue-700 bg-blue-50/70">출전</th>
-              <th class="w-[13%] py-2 font-bold">1G</th>
-              <th class="w-[13%] py-2 font-bold">2G</th>
-              <th class="w-[13%] py-2 font-bold">3G</th>
-              <th class="w-[13%] py-2 font-bold">4G</th>
-            </tr>
-          </thead>
-          <tbody id="resultTableBody" class="divide-y divide-slate-200 border-b border-slate-300"></tbody>
-        </table>
+
+      <div class="p-3 bg-slate-100 flex-1 overflow-auto flex flex-col items-center justify-center">
+        <div id="halfPitchBoard" class="relative w-full max-w-[380px] aspect-[4/3.1] rounded-lg overflow-hidden border-2 border-emerald-200 shadow-inner bg-emerald-700">
+          <!-- 축구 경기장 반코트 SVG -->
+          <svg viewBox="0 0 400 310" class="w-full h-full block pointer-events-none" preserveAspectRatio="none">
+            <rect x="0" y="0" width="400" height="310" fill="#15803d" />
+            <rect x="0" y="0" width="400" height="38.75" fill="#166534" opacity="0.45" />
+            <rect x="0" y="77.5" width="400" height="38.75" fill="#166534" opacity="0.45" />
+            <rect x="0" y="155" width="400" height="38.75" fill="#166534" opacity="0.45" />
+            <rect x="0" y="232.5" width="400" height="38.75" fill="#166534" opacity="0.45" />
+            <!-- 외곽선 & 하프라인 -->
+            <rect x="14" y="14" width="372" height="282" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <line x1="14" y1="14" x2="386" y2="14" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <!-- 센터 서클 반쪽 -->
+            <path d="M 142 14 A 58 46 0 0 0 258 14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <!-- 페널티 에어리어 -->
+            <rect x="86" y="182" width="228" height="114" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <!-- 골 에어리어 -->
+            <rect x="144" y="244" width="112" height="52" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <!-- 페널티 스팟 & 아크 -->
+            <circle cx="200" cy="222" r="3.5" fill="rgba(255,255,255,0.85)" />
+            <path d="M 152 182 A 64 36 0 0 1 248 182" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="3" />
+            <!-- 골대 -->
+            <rect x="166" y="296" width="68" height="10" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="2.5" />
+          </svg>
+          <div id="tacticsTokensLayer" class="absolute inset-0"></div>
+        </div>
       </div>
-      <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
-        <span class="text-[10px] text-slate-500">이 화면을 그대로 캡처해 공유하세요.</span>
-        <button type="button" onclick="closeResultModal()" class="px-3.5 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold">닫기</button>
+
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+        <button type="button" onclick="resetTacticsPositions()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold">
+          기본 배치 초기화
+        </button>
+        <button type="button" onclick="closeTacticsModal()" class="px-4 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold">
+          닫기
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 경기 결과 전체화면 팝업 (모서리 네모, 이름 가운데 정렬) ==================== -->
+  <div id="resultModal" class="fixed inset-0 bg-white z-50 hidden flex flex-col w-screen h-screen rounded-none">
+    <div class="px-3 py-2.5 bg-slate-900 text-white flex justify-between items-center shrink-0">
+      <div>
+        <h3 class="font-bold text-sm leading-tight">화산FC 경기 결과</h3>
+        <p id="resultModalDate" class="text-[11px] text-slate-300"></p>
+      </div>
+      <button type="button" onclick="closeResultModal()" class="text-slate-200 hover:text-white text-2xl leading-none px-2">&times;</button>
+    </div>
+
+    <div class="flex-1 overflow-auto bg-white">
+      <table class="w-full h-full table-fixed text-center border-collapse text-xs sm:text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-slate-800 border-b border-slate-300">
+            <th class="w-[12%] py-2 font-bold border-r border-slate-200">순번</th>
+            <th class="w-[28%] py-2 font-bold border-r border-slate-200">이름</th>
+            <th class="w-[12%] py-2 font-bold text-blue-700 bg-blue-50/70 border-r border-slate-200">출전</th>
+            <th class="w-[12%] py-2 font-bold border-r border-slate-200">1G</th>
+            <th class="w-[12%] py-2 font-bold border-r border-slate-200">2G</th>
+            <th class="w-[12%] py-2 font-bold border-r border-slate-200">3G</th>
+            <th class="w-[12%] py-2 font-bold">4G</th>
+          </tr>
+        </thead>
+        <tbody id="resultTableBody" class="divide-y divide-slate-200"></tbody>
+      </table>
+    </div>
+
+    <div class="px-3 py-2.5 bg-slate-100 border-t border-slate-300 flex flex-wrap justify-between items-center gap-2 shrink-0">
+      <p class="text-[11px] sm:text-xs font-medium text-slate-700">
+        'v'는 해당 경기 출전, '-'는 미출전 'x'는 출석 전 또는 조기 복귀
+      </p>
+      <button type="button" onclick="closeResultModal()" class="px-4 py-1.5 bg-slate-900 text-white text-xs font-bold">
+        닫기
+      </button>
     </div>
   </div>
 
   <script>
     const MATCH_COUNT = 4;
-    const STORAGE_KEY_TODAY = 'hwasan_fc_today_v2';
+    const STORAGE_KEY_TODAY = 'hwasan_fc_today_v3';
     const STORAGE_KEY_ANNUAL = 'hwasan_fc_annual_v1';
+    const STORAGE_KEY_PASSWORD = 'hwasan_fc_pw_v1';
+    const STORAGE_KEY_TACTICS = 'hwasan_fc_tactics_v1';
     const VALID_POSITIONS = ['FW', 'MF', 'DF', 'OB'];
     const POS_RANK = { FW: 1, MF: 2, DF: 3, GK: 4, OB: 5 };
 
     const memoryStorage = {};
     function safeGetStorage(key) {
-      try {
-        return window.localStorage.getItem(key);
-      } catch (e) {
-        return memoryStorage[key] || null;
-      }
+      try { return window.localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; }
     }
     function safeSetStorage(key, value) {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch (e) {
-        memoryStorage[key] = value;
+      try { window.localStorage.setItem(key, value); } catch (e) { memoryStorage[key] = value; }
+    }
+
+    let appState = { date: getTodayStr(), players: [], matches: [] };
+    let annualRecords = [];
+    let tacticsLayouts = {};
+    let currentSwapContext = null;
+    let currentTacticsMatchIdx = null;
+    let matchOpenState = {};
+
+    function getStoredPassword() {
+      return safeGetStorage(STORAGE_KEY_PASSWORD) || '2016';
+    }
+
+    function unlockApp(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('passwordInput');
+      const err = document.getElementById('lockErrorMsg');
+      if (input.value.trim() === getStoredPassword()) {
+        err.classList.add('hidden');
+        document.getElementById('lockScreen').classList.add('hidden');
+        input.value = '';
+      } else {
+        err.classList.remove('hidden');
+        input.select();
       }
     }
 
-    let appState = {
-      date: getTodayStr(),
-      players: [],
-      matches: []
-    };
-
-    let annualRecords = [];
-    let currentSwapContext = null;
-    let matchOpenState = {};
+    function changePassword() {
+      const current = prompt('현재 비밀번호를 입력하세요:');
+      if (current === null) return;
+      if (current !== getStoredPassword()) {
+        alert('현재 비밀번호가 일치하지 않습니다.');
+        return;
+      }
+      const next = prompt('새 비밀번호를 입력하세요 (4자리 이상 권장):');
+      if (!next || !next.trim()) return;
+      safeSetStorage(STORAGE_KEY_PASSWORD, next.trim());
+      alert('비밀번호가 변경되었습니다.');
+    }
 
     function getTodayStr() {
       const now = new Date();
@@ -333,17 +455,20 @@
       renderTab2();
     }
 
+    function sortPlayersByAttendance(players) {
+      return [...players].sort((a, b) => {
+        if ((a.order || 0) !== (b.order || 0)) return (a.order || 0) - (b.order || 0);
+        return String(a.regTime || '').localeCompare(String(b.regTime || ''));
+      });
+    }
+
     function initApp() {
       const todayStr = getTodayStr();
-      const dateEl = document.getElementById('todayDateDisplay');
-      const capEl = document.getElementById('captureDateText');
-      if (dateEl) dateEl.textContent = `경기일자: ${todayStr}`;
-      if (capEl) capEl.textContent = `경기일자: ${todayStr}`;
+      document.getElementById('todayDateDisplay').textContent = `경기일자: ${todayStr}`;
+      document.getElementById('captureDateText').textContent = `경기일자: ${todayStr}`;
 
-      const savedAnnual = safeGetStorage(STORAGE_KEY_ANNUAL);
-      if (savedAnnual) {
-        try { annualRecords = JSON.parse(savedAnnual); } catch (e) { annualRecords = []; }
-      }
+      try { annualRecords = JSON.parse(safeGetStorage(STORAGE_KEY_ANNUAL) || '[]'); } catch (e) { annualRecords = []; }
+      try { tacticsLayouts = JSON.parse(safeGetStorage(STORAGE_KEY_TACTICS) || '{}'); } catch (e) { tacticsLayouts = {}; }
 
       const savedToday = safeGetStorage(STORAGE_KEY_TODAY);
       if (savedToday) {
@@ -404,6 +529,7 @@
     function saveData() {
       safeSetStorage(STORAGE_KEY_TODAY, JSON.stringify(appState));
       safeSetStorage(STORAGE_KEY_ANNUAL, JSON.stringify(annualRecords));
+      safeSetStorage(STORAGE_KEY_TACTICS, JSON.stringify(tacticsLayouts));
     }
 
     function switchTab(tabNum) {
@@ -411,8 +537,6 @@
       const tab2 = document.getElementById('tab2');
       const btn1 = document.getElementById('tabBtn1');
       const btn2 = document.getElementById('tabBtn2');
-      if (!tab1 || !tab2 || !btn1 || !btn2) return;
-
       if (tabNum === 1) {
         tab1.classList.remove('hidden');
         tab2.classList.add('hidden');
@@ -430,21 +554,15 @@
       if (e) e.preventDefault();
       const input = document.getElementById('playerNameInput');
       const posSelect = document.getElementById('playerPosInput');
-      const name = input ? input.value.trim() : '';
-      const position = posSelect && VALID_POSITIONS.includes(posSelect.value) ? posSelect.value : 'MF';
+      const name = input.value.trim();
+      const position = VALID_POSITIONS.includes(posSelect.value) ? posSelect.value : 'MF';
       if (!name) return;
-
       if (appState.players.length >= 30) {
         alert('최대 30명까지만 등록할 수 있습니다.');
         return;
       }
-
-      if (appState.players.some(p => p.name === name)) {
-        if (!confirm(`이미 '${name}' 선수가 등록되어 있습니다. 동명이인으로 추가 등록할까요?`)) return;
-      }
-
       const timeStr = getNowTimeStr();
-      const newPlayer = {
+      appState.players.push({
         id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
         name,
         position,
@@ -453,65 +571,45 @@
         endedAfterMatchIndex: null,
         order: appState.players.length + 1,
         ended: false
-      };
-
-      appState.players.push(newPlayer);
-      addAnnualAttendance(getTodayStr(), name, timeStr);
-
+      });
+      if (!annualRecords.some(r => r.date === getTodayStr() && r.name === name)) {
+        annualRecords.push({ date: getTodayStr(), name, time: timeStr });
+      }
       input.value = '';
       recalculateUpcomingMatches();
       saveData();
       renderAll();
     }
 
-    function addAnnualAttendance(dateStr, playerName, timeStr) {
-      if (!annualRecords.some(r => r.date === dateStr && r.name === playerName)) {
-        annualRecords.push({ date: dateStr, name: playerName, time: timeStr });
-      }
-    }
-
     function editPlayerName(playerId) {
       const player = appState.players.find(p => p.id === playerId);
       if (!player) return;
-
       const newName = prompt(`'${player.name}' 선수의 새로운 이름을 입력하세요:`, player.name);
       if (newName === null) return;
       const trimmed = newName.trim();
       if (!trimmed || trimmed === player.name) return;
-
       const oldName = player.name;
-      const todayStr = getTodayStr();
       annualRecords.forEach(r => {
-        if (r.date === todayStr && r.name === oldName) r.name = trimmed;
+        if (r.date === getTodayStr() && r.name === oldName) r.name = trimmed;
       });
-
       player.name = trimmed;
       saveData();
       renderAll();
     }
 
     function handlePlayerEnded() {
-      const select = document.getElementById('exitPlayerSelect');
-      const playerId = select ? select.value : '';
-      if (!playerId) {
-        alert('경기 종료 처리할 선수를 선택해주세요.');
-        return;
-      }
-
+      const playerId = document.getElementById('exitPlayerSelect').value;
+      if (!playerId) return alert('경기 종료 처리할 선수를 선택해주세요.');
       const player = appState.players.find(p => p.id === playerId);
       if (!player) return;
-
-      if (!confirm(`'${player.name}' 선수를 경기 종료 처리하시겠습니까?\n남은 모든 경기 명단에서 제외되며 X로 표시됩니다.`)) return;
+      if (!confirm(`'${player.name}' 선수를 경기 종료 처리하시겠습니까?`)) return;
 
       player.ended = true;
       player.endedAfterMatchIndex = getCompletedMatchCount();
 
       appState.matches.forEach(m => {
         if (!m.completed) {
-          if (m.gkId === playerId) {
-            m.gkId = null;
-            m.manualGk = false;
-          }
+          if (m.gkId === playerId) { m.gkId = null; m.manualGk = false; }
           for (const [slotIdx, pid] of Object.entries(m.manualField)) {
             if (pid === playerId) delete m.manualField[slotIdx];
           }
@@ -521,11 +619,11 @@
       recalculateUpcomingMatches();
       saveData();
       renderAll();
-      alert(`'${player.name}' 선수가 경기 종료 처리되었습니다.`);
     }
 
     function resetTodayData() {
-      if (!confirm('초기화 하시겠습니까?\n(오늘 등록된 선수 명단과 1~4경기 기록이 모두 초기화됩니다.)')) return;
+      if (!confirm('초기화 하시겠습니까? (오늘 등록된 명단과 1~4경기 기록이 초기화됩니다.)')) return;
+      tacticsLayouts = {};
       initEmptyMatches();
       saveData();
       renderAll();
@@ -547,39 +645,23 @@
       return count;
     }
 
-    function sortPlayersByPosition(playerIds) {
-      return [...playerIds].sort((idA, idB) => {
-        const pA = appState.players.find(p => p.id === idA);
-        const pB = appState.players.find(p => p.id === idB);
-        const rA = POS_RANK[pA?.position] || 99;
-        const rB = POS_RANK[pB?.position] || 99;
-        if (rA !== rB) return rA - rB;
-        return (pA?.order || 999) - (pB?.order || 999);
-      });
-    }
-
     function recalculateUpcomingMatches() {
       const activePlayers = appState.players.filter(isEligiblePlayer);
-
       for (let i = 0; i < MATCH_COUNT; i++) {
         const match = appState.matches[i];
         if (match.completed) continue;
-
         if (match.closed) {
           match.gkId = null;
           match.fieldIds = [];
           continue;
         }
-
         if (match.gkId && !activePlayers.some(p => p.id === match.gkId)) {
           match.gkId = null;
           match.manualGk = false;
         }
-
         const fixedSlots = {};
         const usedIds = new Set();
         if (match.gkId) usedIds.add(match.gkId);
-
         for (let s = 0; s < 10; s++) {
           const manualId = match.manualField[s];
           if (manualId && !usedIds.has(manualId) && activePlayers.some(p => p.id === manualId)) {
@@ -589,14 +671,12 @@
             delete match.manualField[s];
           }
         }
-
         const candidates = activePlayers
           .filter(p => !usedIds.has(p.id))
           .sort((a, b) => {
-            const countA = getFieldPlayCountBefore(a.id, i);
-            const countB = getFieldPlayCountBefore(b.id, i);
-            if (countA !== countB) return countA - countB;
-            return a.order - b.order;
+            const cA = getFieldPlayCountBefore(a.id, i);
+            const cB = getFieldPlayCountBefore(b.id, i);
+            return cA !== cB ? cA - cB : a.order - b.order;
           });
 
         const newFieldIds = [];
@@ -608,73 +688,46 @@
             candIdx++;
           }
         }
-
-        match.fieldIds = sortPlayersByPosition(newFieldIds);
+        match.fieldIds = newFieldIds;
       }
     }
 
     function openSwapModal(matchIdx, slotType, slotIdx = null) {
       const match = appState.matches[matchIdx];
       if (match.closed) return;
-
       currentSwapContext = { matchIdx, slotType, slotIdx };
-      const modal = document.getElementById('swapModal');
-      const title = document.getElementById('swapModalTitle');
-      const desc = document.getElementById('swapModalDesc');
+
       const listEl = document.getElementById('swapCandidateList');
+      const pool = sortPlayersByAttendance(
+        (match.completed ? appState.players : appState.players.filter(p => !p.ended)).filter(p => p.position !== 'OB')
+      );
 
-      // OB(참관)는 출전 불가이므로 교체 후보에서도 제외
-      const candidatePool = (match.completed ? appState.players : appState.players.filter(p => !p.ended))
-        .filter(p => p.position !== 'OB');
-
-      if (candidatePool.length === 0) {
-        alert('선택 가능한 선수가 없습니다.');
-        return;
-      }
-
-      if (slotType === 'GK') {
-        title.textContent = `${match.matchNum}경기 골키퍼(GK) 선택`;
-        desc.textContent = match.completed
-          ? '완료된 경기의 GK를 수정합니다. (출전 횟수 미포함)'
-          : 'GK는 총 출전 횟수에 포함되지 않습니다.';
-      } else {
-        const currentPid = match.fieldIds[slotIdx];
-        const currentP = appState.players.find(p => p.id === currentPid);
-        title.textContent = `${match.matchNum}경기 출전 선수 변경`;
-        desc.textContent = `현재: ${currentP ? `${currentP.name}(${currentP.position})` : '미배정'} → 교체할 선수를 선택하세요.`;
-      }
-
+      document.getElementById('swapModalTitle').textContent =
+        slotType === 'GK' ? `${match.matchNum}경기 골키퍼(GK) 선택` : `${match.matchNum}경기 출전 선수 변경`;
+      document.getElementById('swapModalDesc').textContent = '출석 시각 오름차순으로 정렬된 명단입니다.';
       listEl.innerHTML = '';
 
       if (slotType === 'GK' && match.gkId) {
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'w-full text-left px-3 py-2.5 text-xs text-rose-600 font-bold hover:bg-rose-50';
-        clearBtn.textContent = '× GK 지정 해제 (비워두기)';
+        clearBtn.textContent = '× GK 지정 해제';
         clearBtn.onclick = () => applySwap(null);
         listEl.appendChild(clearBtn);
       }
 
-      const sortedCandidates = [...candidatePool].sort((a, b) => {
-        const rA = POS_RANK[a.position] || 99;
-        const rB = POS_RANK[b.position] || 99;
-        if (rA !== rB) return rA - rB;
-        return a.order - b.order;
-      });
-
-      sortedCandidates.forEach(p => {
-        const isCurrentGk = match.gkId === p.id;
-        const isCurrentField = match.fieldIds.includes(p.id);
+      pool.forEach(p => {
         const playCount = getCompletedFieldCount(p.id);
         const colorClass = getPlayCountColorClass(playCount);
-
-        let badge = '';
-        if (isCurrentGk) badge = '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">GK</span>';
-        else if (isCurrentField) badge = '<span class="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">출전</span>';
+        const isGk = match.gkId === p.id;
+        const isField = match.fieldIds.includes(p.id);
+        const badge = isGk
+          ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">GK</span>'
+          : isField ? '<span class="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">출전</span>' : '';
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'w-full flex items-center justify-between px-3 py-2.5 text-sm hover:bg-slate-50 active:bg-slate-100 text-left';
+        btn.className = 'w-full flex items-center justify-between px-3 py-2.5 text-sm hover:bg-slate-50 text-left';
         btn.innerHTML = `
           <div class="flex items-center gap-1.5">
             <span class="font-bold text-slate-800">${p.order}. ${getPlayerNameWithPosHtml(p, { colorClass })}</span>
@@ -689,7 +742,7 @@
         listEl.appendChild(btn);
       });
 
-      modal.classList.remove('hidden');
+      document.getElementById('swapModal').classList.remove('hidden');
     }
 
     function closeSwapModal() {
@@ -711,11 +764,8 @@
         }
         match.gkId = selectedPlayerId;
         match.manualGk = Boolean(selectedPlayerId);
-      } else if (slotType === 'FIELD') {
-        if (match.gkId === selectedPlayerId) {
-          match.gkId = null;
-          match.manualGk = false;
-        }
+      } else {
+        if (match.gkId === selectedPlayerId) { match.gkId = null; match.manualGk = false; }
         const prevPlayerId = match.fieldIds[slotIdx];
         for (const [sIdx, pid] of Object.entries(match.manualField)) {
           if (pid === selectedPlayerId) {
@@ -730,18 +780,9 @@
           match.fieldIds.splice(slotIdx, 1);
           delete match.manualField[slotIdx];
         }
-        match.fieldIds = sortPlayersByPosition(match.fieldIds);
       }
 
-      if (match.completed) {
-        for (let i = matchIdx + 1; i < MATCH_COUNT; i++) {
-          if (!appState.matches[i].completed && !appState.matches[i].closed) {
-            appState.matches[i].manualField = {};
-            appState.matches[i].manualGk = false;
-          }
-        }
-      }
-
+      delete tacticsLayouts[matchIdx];
       recalculateUpcomingMatches();
       saveData();
       closeSwapModal();
@@ -751,124 +792,87 @@
     function completeMatch(matchIdx) {
       const match = appState.matches[matchIdx];
       if (match.completed || match.closed) return;
-
       if (matchIdx > 0 && !appState.matches[matchIdx - 1].completed && !appState.matches[matchIdx - 1].closed) {
-        alert(`${matchIdx}경기를 먼저 출전 완료하거나 경기 종료해야 합니다.`);
-        return;
+        return alert(`${matchIdx}경기를 먼저 출전 완료하거나 경기 종료해야 합니다.`);
       }
-
-      if (match.fieldIds.length === 0 && !match.gkId) {
-        alert('출전할 선수가 없습니다. 먼저 선수를 등록해주세요.');
-        return;
-      }
-
-      if (!confirm(`${match.matchNum}경기 출전을 확정(완료)하시겠습니까?\n완료 후에도 명단 수정이 가능합니다.`)) return;
+      if (!confirm(`${match.matchNum}경기 출전을 확정(완료)하시겠습니까?`)) return;
 
       match.completed = true;
       recalculateUpcomingMatches();
       syncMatchOpenDefaults();
       saveData();
       renderAll();
-
-      if (isAllMatchesFinished() && appState.players.length > 0) {
-        setTimeout(() => {
-          openResultModal();
-        }, 200);
-      }
     }
 
-    function closeMatch(matchIdx) {
-      const match = appState.matches[matchIdx];
-      if (match.closed) return;
+    function closeRemainingMatches() {
+      const startIdx = appState.matches.findIndex(m => !m.completed && !m.closed);
+      if (startIdx === -1) {
+        alert('마감할 남은 경기가 없습니다.');
+        return;
+      }
+      if (!confirm(`${startIdx + 1}경기부터 ${MATCH_COUNT}경기까지 모두 종료 처리하시겠습니까?`)) return;
 
-      if (!confirm(`${match.matchNum}경기 일정을 '경기 종료' 처리하시겠습니까?\n이후 경기들도 모두 종료 상태로 표시됩니다.`)) return;
-
-      for (let i = matchIdx; i < MATCH_COUNT; i++) {
+      for (let i = startIdx; i < MATCH_COUNT; i++) {
         appState.matches[i].closed = true;
         if (!appState.matches[i].completed) {
           appState.matches[i].gkId = null;
           appState.matches[i].fieldIds = [];
         }
       }
-
       syncMatchOpenDefaults();
       saveData();
       renderAll();
-
-      if (isAllMatchesFinished() && appState.players.length > 0) {
-        setTimeout(() => {
-          openResultModal();
-        }, 200);
-      }
+      if (isAllMatchesFinished() && appState.players.length > 0) openResultModal();
     }
 
-    function reopenMatch(matchIdx) {
-      const match = appState.matches[matchIdx];
-      if (!match.closed) return;
-
-      if (!confirm(`${match.matchNum}경기 종료를 취소하고 다시 진행 상태로 되돌릴까요?`)) return;
-
-      match.closed = false;
-      recalculateUpcomingMatches();
-      syncMatchOpenDefaults();
-      saveData();
-      renderAll();
+    function getResultSymbol(player, match, matchIdx) {
+      if (player.position === 'OB') return 'x';
+      if (player.ended && (player.endedAfterMatchIndex === null || matchIdx >= player.endedAfterMatchIndex)) {
+        return 'x';
+      }
+      if (match.completed) {
+        if (match.gkId === player.id || match.fieldIds.includes(player.id)) return 'v';
+        if (matchIdx < (player.regMatchIndex || 0)) return 'x';
+        return '-';
+      }
+      if (match.closed) return 'x';
+      return '-';
     }
 
     function getMatchCellHtml(player, match, matchIdx, compact = false) {
-      const sizeClass = compact ? 'text-[10px] px-1.5 py-0.5' : 'text-xs px-1.5 py-0.5';
-
-      // OB(참관)는 모든 경기 미리 X 표시
-      if (player.position === 'OB') {
-        return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
+      const sym = getResultSymbol(player, match, matchIdx);
+      const sizeClass = compact ? 'text-xs font-bold' : 'text-xs px-1.5 py-0.5 rounded font-bold';
+      if (compact) {
+        if (sym === 'v') return `<span class="text-emerald-700 ${sizeClass}">v</span>`;
+        if (sym === 'x') return `<span class="text-rose-600 ${sizeClass}">x</span>`;
+        return `<span class="text-slate-500 ${sizeClass}">-</span>`;
       }
-
-      if (match.completed) {
-        if (match.gkId === player.id) {
-          return `<span class="inline-block bg-amber-100 text-amber-800 font-bold ${compact ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-1.5 py-0.5'} rounded">GK</span>`;
-        }
-        if (match.fieldIds.includes(player.id)) {
-          return `<span class="inline-block bg-emerald-100 text-emerald-700 font-bold ${sizeClass} rounded">✔</span>`;
-        }
-        if (matchIdx < (player.regMatchIndex || 0)) {
-          return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
-        }
-        if (player.ended && (player.endedAfterMatchIndex === null || matchIdx >= player.endedAfterMatchIndex)) {
-          return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
-        }
-      } else if (player.ended && (player.endedAfterMatchIndex === null || matchIdx >= player.endedAfterMatchIndex)) {
-        return `<span class="inline-block bg-rose-50 text-rose-600 font-bold ${sizeClass} rounded">X</span>`;
-      } else if (match.closed) {
-        return `<span class="${compact ? 'text-[10px]' : 'text-[11px]'} text-slate-400">종료</span>`;
+      if (match.completed && match.gkId === player.id) {
+        return `<span class="inline-block bg-amber-100 text-amber-800 ${sizeClass}">GK</span>`;
       }
-      return '<span class="text-slate-300">-</span>';
+      if (sym === 'v') return `<span class="inline-block bg-emerald-100 text-emerald-700 ${sizeClass}">v</span>`;
+      if (sym === 'x') return `<span class="inline-block bg-rose-50 text-rose-600 ${sizeClass}">x</span>`;
+      return `<span class="text-slate-300 text-xs">-</span>`;
     }
 
     function openResultModal() {
-      if (appState.players.length === 0) {
-        alert('표시할 선수 데이터가 없습니다. 먼저 선수를 등록해주세요.');
-        return;
-      }
-
+      if (appState.players.length === 0) return alert('표시할 선수 데이터가 없습니다.');
       document.getElementById('resultModalDate').textContent = `경기일자: ${getTodayStr()}`;
       const tbody = document.getElementById('resultTableBody');
       tbody.innerHTML = '';
 
-      appState.players.forEach(player => {
+      sortPlayersByAttendance(appState.players).forEach(player => {
         const totalPlays = getCompletedFieldCount(player.id);
-        const tr = document.createElement('tr');
-
-        let matchCells = '';
+        let cells = '';
         for (let i = 0; i < MATCH_COUNT; i++) {
-          matchCells += `<td class="py-1.5 px-0.5">${getMatchCellHtml(player, appState.matches[i], i, true)}</td>`;
+          cells += `<td class="border-r border-slate-200 last:border-r-0">${getMatchCellHtml(player, appState.matches[i], i, true)}</td>`;
         }
-
-        // 팝업에서는 포지션, 등록시각 제외 & 경기 종료 선수도 밑줄·회색 없이 동일 표기
+        const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td class="py-1.5 font-medium text-slate-800">${player.order}</td>
-          <td class="py-1.5 px-1.5 text-left font-bold text-slate-800 truncate">${player.name}</td>
-          <td class="py-1.5 font-extrabold text-blue-700 bg-blue-50/40">${totalPlays}</td>
-          ${matchCells}
+          <td class="font-semibold text-slate-800 border-r border-slate-200">${player.order}</td>
+          <td class="font-bold text-slate-900 text-center border-r border-slate-200 px-1 truncate">${player.name}</td>
+          <td class="font-extrabold text-blue-700 bg-blue-50/40 border-r border-slate-200">${totalPlays}</td>
+          ${cells}
         `;
         tbody.appendChild(tr);
       });
@@ -880,40 +884,103 @@
       document.getElementById('resultModal').classList.add('hidden');
     }
 
-    function exportAnnualExcel() {
-      if (annualRecords.length === 0) {
-        alert('저장된 연간 출석 기록이 없습니다. 먼저 선수를 등록해주세요.');
-        return;
-      }
+    /* ==================== 예상 배치 반코트 드래그 ==================== */
+    function buildDefaultTacticsCoords(matchIdx) {
+      const match = appState.matches[matchIdx];
+      const ids = [];
+      if (match.gkId) ids.push(match.gkId);
+      match.fieldIds.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+      const squad = ids.slice(0, 11).map(id => appState.players.find(p => p.id === id)).filter(Boolean);
 
-      const rows = annualRecords.map((rec, idx) => ({
-        '연번': idx + 1,
-        '출석일자': rec.date,
-        '선수이름': rec.name,
-        '등록시각': rec.time || '-'
-      }));
-
-      const summaryMap = {};
-      annualRecords.forEach(r => {
-        summaryMap[r.name] = (summaryMap[r.name] || 0) + 1;
+      const groups = { FW: [], MF: [], DF: [], GK: [] };
+      squad.forEach(p => {
+        if (match.gkId === p.id) groups.GK.push(p);
+        else if (groups[p.position]) groups[p.position].push(p);
+        else groups.MF.push(p);
       });
-      const summaryRows = Object.entries(summaryMap)
-        .sort((a, b) => b[1] - a[1])
-        .map(([name, count], idx) => ({
-          '순위': idx + 1,
-          '선수이름': name,
-          '연간 총 출석일수': count
-        }));
 
+      const yMap = { FW: 18, MF: 44, DF: 70, GK: 91 };
+      const coords = {};
+      ['FW', 'MF', 'DF', 'GK'].forEach(pos => {
+        const list = groups[pos];
+        list.forEach((p, idx) => {
+          const x = ((idx + 1) / (list.length + 1)) * 100;
+          coords[p.id] = { x, y: yMap[pos], name: p.name };
+        });
+      });
+      return coords;
+    }
+
+    function openTacticsModal(matchIdx) {
+      currentTacticsMatchIdx = matchIdx;
+      document.getElementById('tacticsModalTitle').textContent = `${matchIdx + 1}경기 예상 배치`;
+      if (!tacticsLayouts[matchIdx]) {
+        tacticsLayouts[matchIdx] = buildDefaultTacticsCoords(matchIdx);
+      }
+      renderTacticsTokens();
+      document.getElementById('tacticsModal').classList.remove('hidden');
+    }
+
+    function resetTacticsPositions() {
+      if (currentTacticsMatchIdx === null) return;
+      tacticsLayouts[currentTacticsMatchIdx] = buildDefaultTacticsCoords(currentTacticsMatchIdx);
+      saveData();
+      renderTacticsTokens();
+    }
+
+    function closeTacticsModal() {
+      document.getElementById('tacticsModal').classList.add('hidden');
+      currentTacticsMatchIdx = null;
+    }
+
+    function renderTacticsTokens() {
+      const layer = document.getElementById('tacticsTokensLayer');
+      const board = document.getElementById('halfPitchBoard');
+      const layout = tacticsLayouts[currentTacticsMatchIdx] || {};
+      layer.innerHTML = '';
+
+      Object.entries(layout).forEach(([pid, item]) => {
+        const p = appState.players.find(pl => pl.id === pid);
+        const label = p ? p.name : item.name;
+        const el = document.createElement('div');
+        el.className = 'tactics-token bg-white text-slate-900 border-2 border-slate-900 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-md whitespace-nowrap';
+        el.style.left = `${item.x}%`;
+        el.style.top = `${item.y}%`;
+        el.textContent = label;
+
+        let dragging = false;
+        el.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const rect = board.getBoundingClientRect();
+          const x = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+          const y = Math.max(8, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
+          el.style.left = `${x}%`;
+          el.style.top = `${y}%`;
+          tacticsLayouts[currentTacticsMatchIdx][pid] = { x, y, name: label };
+        });
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          saveData();
+        };
+        el.addEventListener('pointerup', stopDrag);
+        el.addEventListener('pointercancel', stopDrag);
+
+        layer.appendChild(el);
+      });
+    }
+
+    function exportAnnualExcel() {
+      if (annualRecords.length === 0) return alert('저장된 연간 출석 기록이 없습니다.');
       const wb = XLSX.utils.book_new();
-      const ws1 = XLSX.utils.json_to_sheet(rows);
-      const ws2 = XLSX.utils.json_to_sheet(summaryRows);
-      ws1['!cols'] = [{ wch: 8 }, { wch: 15 }, { wch: 15 }, { wch: 12 }];
-      ws2['!cols'] = [{ wch: 8 }, { wch: 15 }, { wch: 18 }];
-
+      const ws1 = XLSX.utils.json_to_sheet(annualRecords.map((r, i) => ({
+        '연번': i + 1, '출석일자': r.date, '선수이름': r.name, '등록시각': r.time || '-'
+      })));
       XLSX.utils.book_append_sheet(wb, ws1, '일자별_출석기록');
-      XLSX.utils.book_append_sheet(wb, ws2, '선수별_출석통계');
-
       XLSX.writeFile(wb, `화산FC_${new Date().getFullYear()}년_연간출석부.xlsx`);
     }
 
@@ -923,42 +990,28 @@
     }
 
     function renderTab1() {
-      const countBadge = document.getElementById('playerCountBadge');
       const activeCount = appState.players.filter(isEligiblePlayer).length;
       const obCount = appState.players.filter(p => p.position === 'OB').length;
-      countBadge.textContent = obCount > 0
+      document.getElementById('playerCountBadge').textContent = obCount > 0
         ? `출전 ${activeCount} / 참관 ${obCount} / 총 ${appState.players.length}명`
         : `활동 ${activeCount}명 / 총 ${appState.players.length}명 (최대 30)`;
 
-      const finishedBanner = document.getElementById('allFinishedBanner');
-      if (isAllMatchesFinished() && appState.players.length > 0) {
-        finishedBanner.classList.remove('hidden');
-      } else {
-        finishedBanner.classList.add('hidden');
-      }
+      document.getElementById('allFinishedBanner').classList.toggle('hidden', !(isAllMatchesFinished() && appState.players.length > 0));
 
       const tbody = document.getElementById('playerTableBody');
       tbody.innerHTML = '';
 
       if (appState.players.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="py-8 text-center text-slate-400 text-xs">
-              등록된 선수가 없습니다. 위 입력창에서 선수를 등록해주세요.
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-xs">등록된 선수가 없습니다.</td></tr>`;
       } else {
-        appState.players.forEach(player => {
+        sortPlayersByAttendance(appState.players).forEach(player => {
           const totalPlays = getCompletedFieldCount(player.id);
-          const tr = document.createElement('tr');
-          tr.className = player.ended ? 'bg-slate-100 text-slate-400' : 'hover:bg-slate-50';
-
           let matchCells = '';
           for (let i = 0; i < MATCH_COUNT; i++) {
             matchCells += `<td class="py-2.5 px-1.5">${getMatchCellHtml(player, appState.matches[i], i, false)}</td>`;
           }
-
+          const tr = document.createElement('tr');
+          tr.className = player.ended ? 'bg-slate-100 text-slate-400' : 'hover:bg-slate-50';
           tr.innerHTML = `
             <td class="py-2.5 px-2 font-medium">${player.order}</td>
             <td class="py-2.5 px-2 text-left">
@@ -977,7 +1030,7 @@
 
       const select = document.getElementById('exitPlayerSelect');
       select.innerHTML = '<option value="">-- 경기 종료할 선수 선택 --</option>';
-      appState.players.filter(isEligiblePlayer).forEach(p => {
+      sortPlayersByAttendance(appState.players.filter(isEligiblePlayer)).forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.id;
         opt.textContent = `${p.order}. [${p.position}] ${p.name} (${p.regTime})`;
@@ -994,20 +1047,24 @@
         const isOpen = Boolean(matchOpenState[idx]);
         const gkPlayer = appState.players.find(p => p.id === match.gkId);
 
-        let statusBadge = '';
-        if (match.closed) {
-          statusBadge = '<span class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full">경기 종료됨</span>';
-        } else if (match.completed) {
-          statusBadge = '<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">출전 완료 (수정가능)</span>';
-        } else if (canComplete) {
-          statusBadge = '<span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full">진행 대기</span>';
-        } else {
-          statusBadge = '<span class="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-full">이전 경기 대기중</span>';
-        }
+        const statusBadge = match.closed
+          ? '<span class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full">경기 종료됨</span>'
+          : match.completed
+            ? '<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">출전 완료</span>'
+            : canComplete
+              ? '<span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full">진행 대기</span>'
+              : '<span class="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-full">대기중</span>';
+
+        const orderedFieldIds = [...match.fieldIds].sort((a, b) => {
+          const pA = appState.players.find(x => x.id === a);
+          const pB = appState.players.find(x => x.id === b);
+          return (pA?.order || 999) - (pB?.order || 999);
+        });
 
         let fieldRowsHtml = '';
         for (let s = 0; s < 10; s++) {
-          const pid = match.fieldIds[s];
+          const pid = orderedFieldIds[s];
+          const actualIdx = pid ? match.fieldIds.indexOf(pid) : s;
           const p = appState.players.find(item => item.id === pid);
           const playCnt = p ? getCompletedFieldCount(p.id) : 0;
           const colorClass = getPlayCountColorClass(playCnt);
@@ -1019,13 +1076,11 @@
                 ${p
                   ? `<span class="text-sm">${getPlayerNameWithPosHtml(p, { colorClass })}</span>
                      <span class="text-[11px] text-slate-400">(${p.regTime} · 누적 ${playCnt}회)</span>`
-                  : `<span class="text-xs text-slate-400 italic">${match.closed ? '경기 종료' : '미배정 (인원 부족)'}</span>`
+                  : `<span class="text-xs text-slate-400 italic">${match.closed ? '경기 종료' : '미배정'}</span>`
                 }
               </div>
               ${!match.closed
-                ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${s})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-md shadow-2xs">
-                     변경
-                   </button>`
+                ? `<button type="button" onclick="openSwapModal(${idx}, 'FIELD', ${actualIdx})" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md">변경</button>`
                 : ''
               }
             </div>
@@ -1042,24 +1097,11 @@
               ${statusBadge}
             </div>
             <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-              ${!match.closed
-                ? `<button type="button" onclick="closeMatch(${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-700">
-                     경기 종료
-                   </button>`
-                : `<button type="button" onclick="reopenMatch(${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700">
-                     종료 취소
-                   </button>`
-              }
-              <button
-                type="button"
-                onclick="completeMatch(${idx})"
-                ${!canComplete ? 'disabled' : ''}
-                class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition shadow-xs
-                  ${match.completed
-                    ? 'bg-emerald-600 text-white opacity-90 cursor-default'
-                    : canComplete
-                      ? 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white cursor-pointer'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+              <button type="button" onclick="openTacticsModal(${idx})" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900">
+                예상 배치
+              </button>
+              <button type="button" onclick="completeMatch(${idx})" ${!canComplete ? 'disabled' : ''}
+                class="px-3 py-1.5 rounded-lg text-xs font-bold ${match.completed ? 'bg-emerald-600 text-white' : canComplete ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
                 ${match.completed ? '✔ 확정 완료' : '출전 완료'}
               </button>
             </div>
@@ -1070,25 +1112,18 @@
               <div class="flex items-center gap-2">
                 <span class="bg-amber-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded">GK</span>
                 ${gkPlayer
-                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(gkPlayer, { colorClass: getPlayCountColorClass(getCompletedFieldCount(gkPlayer.id)) })}</span>
-                     <span class="text-[11px] text-amber-700">(출전수 미포함)</span>`
+                  ? `<span class="text-sm">${getPlayerNameWithPosHtml(gkPlayer, { colorClass: getPlayCountColorClass(getCompletedFieldCount(gkPlayer.id)) })}</span>`
                   : `<span class="text-xs text-slate-500">${match.closed ? '경기 종료' : '골키퍼를 선택해주세요'}</span>`
                 }
               </div>
               ${!match.closed
-                ? `<button type="button" onclick="openSwapModal(${idx}, 'GK')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-md">
-                     ${gkPlayer ? 'GK 변경' : 'GK 선택'}
-                   </button>`
+                ? `<button type="button" onclick="openSwapModal(${idx}, 'GK')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-md">${gkPlayer ? 'GK 변경' : 'GK 선택'}</button>`
                 : ''
               }
             </div>
-
-            <div class="divide-y divide-slate-100">
-              ${fieldRowsHtml}
-            </div>
+            <div class="divide-y divide-slate-100">${fieldRowsHtml}</div>
           </div>
         `;
-
         container.appendChild(card);
       });
     }
